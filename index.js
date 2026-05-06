@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import rateLimit from 'express-rate-limit';
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
@@ -17,8 +18,38 @@ const app = express();
 app.use(cors({ origin: ["http://localhost:5173", "http://localhost:5174", "https://playtree.in", "https://www.playtree.in"] }));
 app.use(express.json());
 
+// Rate Limiting for Resume Uploads
+const resumeUploadLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000, // 5 minutes
+    limit: 3, // Limit each IP to 3 requests per windowMs
+    message: { message: "You can only upload a resume once every 15 minutes. Please try again later." },
+    standardHeaders: 'draft-7', // draft-6: `RateLimit-*` headers; draft-7: combined `RateLimit` header
+    legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+});
+
+// Rate Limiting for Login
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 5, // Limit each IP to 5 requests per windowMs
+    message: { message: "Too many login attempts from this IP. Please try again after 15 minutes." },
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+});
+
+// Rate Limiting for Signup
+const signupLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    limit: 3, // Limit each IP to 3 requests per windowMs
+    message: { message: "Too many signup attempts from this IP. Please try again after an hour." },
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+});
+
 // Routes
+app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth/register', signupLimiter);
 app.use('/api/auth', authRoutes);
+app.use('/api/resume/upload', resumeUploadLimiter);
 app.use('/api/resume', resumeRoutes);
 app.use('/api/payment', paymentRoutes);
 
