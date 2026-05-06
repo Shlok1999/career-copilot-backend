@@ -6,7 +6,8 @@ const userSchema = new mongoose.Schema({
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
     role: { type: String, default: 'user' },
-    isPro: { type: Boolean, default: false }
+    isPro: { type: Boolean, default: false },
+    isOnWaitlist: { type: Boolean, default: false }
 }, { timestamps: true });
 
 // Hash password before saving

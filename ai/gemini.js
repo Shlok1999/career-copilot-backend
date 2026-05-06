@@ -10,7 +10,7 @@ if (process.env.GEMINI_API_KEY) {
     console.warn("⚠️ GEMINI_API_KEY is missing. AI functionality will fail.");
 }
 
-export const analyzeResume = async (resumeText, targetRole) => {
+export const analyzeResume = async (resumeText, targetRole, isPro = false) => {
     if (!ai) {
         throw new Error("Gemini AI is not initialized. Check your GEMINI_API_KEY.");
     }
@@ -36,8 +36,9 @@ export const analyzeResume = async (resumeText, targetRole) => {
     `;
 
     try {
+        const selectedModel = isPro ? 'gemini-2.5-pro' : 'gemini-2.5-flash';
         const response = await ai.models.generateContent({
-            model: 'gemini-2.5-pro',
+            model: selectedModel,
             contents: prompt,
             config: {
                 responseMimeType: "application/json",
