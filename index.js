@@ -6,6 +6,7 @@ import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import resumeRoutes from './routes/resumeRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
+import roleRoutes from './routes/roleRoutes.js';
 
 dotenv.config();
 
@@ -52,6 +53,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/resume/upload', resumeUploadLimiter);
 app.use('/api/resume', resumeRoutes);
 app.use('/api/payment', paymentRoutes);
+app.use('/api/roles', roleRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
