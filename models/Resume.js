@@ -6,12 +6,32 @@ const resumeSchema = new mongoose.Schema({
     atsScore: { type: Number },
     priorityGaps: [{ type: String }],
     strongAreas: [{ type: String }],
-    skillComparison: [{ 
+    skillComparison: [{
         skill: { type: String },
         present: { type: Boolean }
     }],
-    rawText: { type: String }, // The extracted text from the PDF
-    analysis: { type: Object } // The complete JSON response from Gemini
+    rawText: { type: String },
+    analysis: { type: Object },
+    marketAnalysis: {
+        atsScore: Number,
+        executiveSummary: String,
+        marketComparisonOverview: String,
+        strongestAreas: [String],
+        weakEvidenceAreas: [String],
+        seniorityGaps: [String],
+        missingHighImpactSkills: [String],
+        rolePositioning: String,
+        prioritizedRecommendations: [String],
+        suggestedProjects: [String],
+        learningRoadmap: [String],
+        finalHiringReadinessSummary: String
+    },
+    basicChecks: {
+        hasGithub: Boolean,
+        hasPortfolio: Boolean,
+        hasProjects: Boolean,
+        hasExperience: Boolean
+    }
 }, { timestamps: true });
 
 const Resume = mongoose.model('Resume', resumeSchema);

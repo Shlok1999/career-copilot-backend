@@ -13,6 +13,9 @@ dotenv.config();
 // Connect to MongoDB
 connectDB();
 
+import { startMarketDataCron } from './cron/marketDataCron.js';
+startMarketDataCron();
+
 const app = express();
 
 // Middleware
