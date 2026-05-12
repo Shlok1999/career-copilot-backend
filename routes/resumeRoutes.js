@@ -1,5 +1,5 @@
 import express from 'express';
-import { uploadAndAnalyze, getUserResumes, analyzeMarketFit } from '../controllers/resumeController.js';
+import { uploadAndAnalyze, getUserResumes, analyzeMarketFit, downloadRecreatedResume } from '../controllers/resumeController.js';
 import { protect } from '../middleware/auth.js';
 import upload from '../middleware/upload.js';
 
@@ -13,5 +13,8 @@ router.get('/', protect, getUserResumes);
 
 // Route for analyzing resume against market data
 router.post('/analyze-market-fit', protect, analyzeMarketFit);
+
+// Route for downloading recreated resume in docx format
+router.get('/:id/download-docx', protect, downloadRecreatedResume);
 
 export default router;

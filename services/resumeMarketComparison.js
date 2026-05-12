@@ -106,7 +106,7 @@ export const compareResumeWithMarket = async (resume, targetRoleName) => {
 
     const rawText = resume.rawText || '';
     const parsedResumeSkills = resume.skillComparison ? resume.skillComparison.filter(s => s.present).map(s => s.skill) : [];
-    
+
     let marketSkills = [];
     let jobsAnalyzed = 0;
 
@@ -135,7 +135,7 @@ export const compareResumeWithMarket = async (resume, targetRoleName) => {
 
             if (candidateSkillsLower.includes(skillNameLower)) {
                 scoreAccumulator += marketSkill.frequency;
-                
+
                 const { confidence, evidence } = calculateSkillConfidence(rawText, marketSkill.name);
                 strongSkills.push({
                     skill: marketSkill.name,
@@ -143,8 +143,8 @@ export const compareResumeWithMarket = async (resume, targetRoleName) => {
                     evidence
                 });
             } else {
-                if (genericSoftSkills.includes(skillNameLower)) return; 
-                
+                if (genericSoftSkills.includes(skillNameLower)) return;
+
                 if (marketSkill.frequency >= 70) {
                     missingHigh.push({ skill: marketSkill.name, frequency: marketSkill.frequency, impact: 'High' });
                 } else if (marketSkill.frequency >= 40) {
@@ -155,8 +155,8 @@ export const compareResumeWithMarket = async (resume, targetRoleName) => {
             }
         });
 
-        marketMatchScore = maxPossibleScore > 0 
-            ? Math.round((scoreAccumulator / maxPossibleScore) * 100) 
+        marketMatchScore = maxPossibleScore > 0
+            ? Math.round((scoreAccumulator / maxPossibleScore) * 100)
             : Math.max(0, (resume.atsScore || 0));
 
         strongSkills.sort((a, b) => b.confidence - a.confidence);
@@ -178,12 +178,12 @@ export const compareResumeWithMarket = async (resume, targetRoleName) => {
     if (ai) {
         if (jobsAnalyzed > 0) {
             aiRecommendations = await generateAIRecommendations(
-                targetRoleName, 
+                targetRoleName,
                 jobsAnalyzed,
                 marketMatchScore,
-                strongSkills.slice(0, 8), 
+                strongSkills.slice(0, 8),
                 missingHigh,
-                missingMedium.slice(0, 5), 
+                missingMedium.slice(0, 5),
                 seniorityGaps
             );
         } else {
@@ -199,7 +199,7 @@ export const compareResumeWithMarket = async (resume, targetRoleName) => {
 
     return {
         market_match_score: marketMatchScore,
-        strong_skills: strongSkills.map(s => s.skill), 
+        strong_skills: strongSkills.map(s => s.skill),
         ...aiRecommendations
     };
 };
@@ -233,6 +233,10 @@ IMPORTANT RULES:
 - Base all recommendations ONLY on the provided market data and resume signals.
 - The score and gaps are already calculated deterministically. Your job is to EXPLAIN them and provide actionable, hiring-intelligence-style feedback.
 
+- Do NOT exaggerate or invent new experience.
+- Provide direct, actionable advice on how to enhance specific sections (e.g., "Experience").
+- Recreate the resume: Rewrite their existing experience bullet points with better, more professional phrasing. Naturally inject missing skills where appropriate based on their existing context, but DO NOT invent new jobs.
+
 Generate the response strictly as a JSON object with the following exact keys matching the required output structure. Return ONLY valid JSON, without any markdown formatting block around it.
 
 {
@@ -247,7 +251,23 @@ Generate the response strictly as a JSON object with the following exact keys ma
   "prioritizedRecommendations": ["Specific, high-leverage, non-generic recommendations. Reference actual data."],
   "suggestedProjects": ["1-2 highly specific project ideas that would fill the high-impact missing skills and seniority gaps"],
   "learningRoadmap": ["A 3-step prioritized technical roadmap"],
-  "finalHiringReadinessSummary": "A brutally honest, objective summary of their market readiness and what they must do next."
+  "finalHiringReadinessSummary": "A brutally honest, objective summary of their market readiness and what they must do next.",
+  "resumeEnhancements": [
+    { "section": "Experience", "suggestion": "Specific actionable suggestion on what to write or rewrite in their experience section" },
+    { "section": "Skills", "suggestion": "Specific suggestion on where to add missing skills" }
+  ],
+  "recreatedResume": {
+    "summary": "A professionally rewritten 2-3 sentence professional summary incorporating target keywords.",
+    "experience": [
+      {
+        "role": "Their role title",
+        "company": "Company name",
+        "duration": "Duration",
+        "bullets": ["Professionally rewritten bullet point 1 (better phrasing, injected skills)", "Rewritten bullet point 2"]
+      }
+    ],
+    "skills": ["Combined list of their strong skills and the injected missing skills"]
+  }
 }`;
 
     return await callGeminiJSON(prompt);
@@ -274,6 +294,9 @@ IMPORTANT RULES:
 - Do NOT generate generic advice. Give specific, project-oriented, high-leverage recommendations.
 - Do NOT use motivational language or fake positivity.
 - Base your analysis on strict industry standards for the role vs what is present in their skills.
+- Do NOT exaggerate or invent new experience.
+- Provide direct, actionable advice on how to enhance specific sections (e.g., "Experience").
+- Recreate the resume: Rewrite their existing experience bullet points with better, more professional phrasing. Naturally inject missing skills where appropriate based on their existing context, but DO NOT invent new jobs.
 
 Generate the response strictly as a JSON object with the following exact keys matching the required output structure. Return ONLY valid JSON, without any markdown formatting block around it.
 
@@ -289,7 +312,23 @@ Generate the response strictly as a JSON object with the following exact keys ma
   "prioritizedRecommendations": ["Specific, high-leverage, non-generic recommendations."],
   "suggestedProjects": ["1-2 highly specific project ideas that would fill the missing skills and seniority gaps"],
   "learningRoadmap": ["A 3-step prioritized technical roadmap"],
-  "finalHiringReadinessSummary": "A brutally honest, objective summary of their market readiness and what they must do next."
+  "finalHiringReadinessSummary": "A brutally honest, objective summary of their market readiness and what they must do next.",
+  "resumeEnhancements": [
+    { "section": "Experience", "suggestion": "Specific actionable suggestion on what to write or rewrite in their experience section" },
+    { "section": "Skills", "suggestion": "Specific suggestion on where to add missing skills" }
+  ],
+  "recreatedResume": {
+    "summary": "A professionally rewritten 2-3 sentence professional summary incorporating target keywords.",
+    "experience": [
+      {
+        "role": "Their role title",
+        "company": "Company name",
+        "duration": "Duration",
+        "bullets": ["Professionally rewritten bullet point 1 (better phrasing, injected skills)", "Rewritten bullet point 2"]
+      }
+    ],
+    "skills": ["Combined list of their strong skills and the injected missing skills"]
+  }
 }`;
 
     return await callGeminiJSON(prompt);
@@ -305,7 +344,7 @@ const callGeminiJSON = async (prompt) => {
             }
         });
 
-        let text = response.text().trim();
+        let text = response.text.trim();
         return JSON.parse(text);
     } catch (error) {
         console.error("AI Recommendation Generation Error:", error);

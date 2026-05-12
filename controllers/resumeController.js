@@ -2,6 +2,173 @@ import Resume from '../models/Resume.js';
 import { extractTextFromPDF } from '../services/pdfService.js';
 import { analyzeResume } from '../ai/gemini.js';
 import { compareResumeWithMarket } from '../services/resumeMarketComparison.js';
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx';
+
+export const downloadRecreatedResume = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const resume = await Resume.findOne({ _id: id, user: req.user._id });
+
+        if (!resume) {
+            return res.status(404).json({ message: 'Resume not found' });
+        }
+
+        if (!req.user.isPro) {
+            return res.status(403).json({ message: 'Recreated resume download is only available for Pro members.' });
+        }
+
+        const data = resume.marketAnalysis?.recreatedResume;
+        if (!data) {
+            return res.status(404).json({ message: 'Recreated resume data not found. Please analyze again.' });
+        }
+
+        const doc = new Document({
+            styles: {
+                default: {
+                    document: {
+                        run: {
+                            font: "Calibri",
+                            size: 22, // 11pt
+                            color: "2E3440",
+                        },
+                    },
+                },
+            },
+            sections: [{
+                properties: {
+                    page: {
+                        margin: {
+                            top: 720,
+                            right: 720,
+                            bottom: 720,
+                            left: 720,
+                        },
+                    },
+                },
+                children: [
+                    // Header
+                    new Paragraph({
+                        children: [
+                            new TextRun({
+                                text: req.user.name || 'Your Name',
+                                bold: true,
+                                size: 48,
+                                color: "ea580c",
+                            }),
+                        ],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 120 },
+                    }),
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: req.user.email || 'Your Email', size: 20 }),
+                            new TextRun({ text: " | ", size: 20 }),
+                            new TextRun({ text: resume.targetRole, size: 20, italics: true }),
+                        ],
+                        alignment: AlignmentType.CENTER,
+                        spacing: { after: 400 },
+                    }),
+
+                    // Summary
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: 'PROFESSIONAL SUMMARY', bold: true, size: 24, color: "ea580c" }),
+                        ],
+                        border: { bottom: { color: "E5E7EB", space: 1, style: "single", size: 6 } },
+                        spacing: { after: 120 },
+                    }),
+                    new Paragraph({
+                        text: data.summary,
+                        spacing: { after: 300 },
+                        alignment: AlignmentType.JUSTIFY,
+                    }),
+
+                    // Experience
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: 'PROFESSIONAL EXPERIENCE', bold: true, size: 24, color: "ea580c" }),
+                        ],
+                        border: { bottom: { color: "E5E7EB", space: 1, style: "single", size: 6 } },
+                        spacing: { before: 200, after: 120 },
+                    }),
+                    ...data.experience.flatMap(exp => [
+                        new Paragraph({
+                            children: [
+                                new TextRun({ text: exp.role, bold: true, size: 22 }),
+                                new TextRun({ text: ` at ${exp.company}`, bold: true, size: 22 }),
+                                new TextRun({ text: `\t${exp.duration}`, bold: true, size: 20 }),
+                            ],
+                            tabStops: [{ type: "right", position: 9350 }], // Align duration to right
+                            spacing: { before: 150, after: 80 },
+                        }),
+                        ...exp.bullets.map(bullet =>
+                            new Paragraph({
+                                text: bullet,
+                                bullet: { level: 0 },
+                                spacing: { after: 60 },
+                                alignment: AlignmentType.JUSTIFY,
+                            })
+                        )
+                    ]),
+
+                    // Projects (If available)
+                    ...(data.projects && data.projects.length > 0 ? [
+                        new Paragraph({
+                            children: [
+                                new TextRun({ text: 'PROJECTS', bold: true, size: 24, color: "ea580c" }),
+                            ],
+                            border: { bottom: { color: "E5E7EB", space: 1, style: "single", size: 6 } },
+                            spacing: { before: 200, after: 120 },
+                        }),
+                        ...data.projects.flatMap(proj => [
+                            new Paragraph({
+                                children: [
+                                    new TextRun({ text: proj.title, bold: true, size: 22 }),
+                                    proj.link ? new TextRun({ text: ` | ${proj.link}`, italics: true, size: 18, color: "3b82f6" }) : new TextRun({ text: "" }),
+                                ],
+                                spacing: { before: 150, after: 40 },
+                            }),
+                            new Paragraph({
+                                text: proj.description,
+                                spacing: { after: 40 },
+                                alignment: AlignmentType.JUSTIFY,
+                            }),
+                            new Paragraph({
+                                children: [
+                                    new TextRun({ text: "Technologies: ", bold: true, size: 18 }),
+                                    new TextRun({ text: proj.technologies.join(", "), size: 18 }),
+                                ],
+                                spacing: { after: 120 },
+                            })
+                        ])
+                    ] : []),
+
+                    // Skills
+                    new Paragraph({
+                        children: [
+                            new TextRun({ text: 'TECHNICAL SKILLS', bold: true, size: 24, color: "ea580c" }),
+                        ],
+                        border: { bottom: { color: "E5E7EB", space: 1, style: "single", size: 6 } },
+                        spacing: { before: 200, after: 120 },
+                    }),
+                    new Paragraph({
+                        text: data.skills.join(' • '),
+                        spacing: { after: 200 },
+                    }),
+                ],
+            }],
+        });
+
+        const buffer = await Packer.toBuffer(doc);
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        res.setHeader('Content-Disposition', `attachment; filename="Recreated_Resume_${resume.targetRole.replace(/\s+/g, '_')}.docx"`);
+        res.send(buffer);
+
+    } catch (error) {
+        console.error("DOCX Generation Error:", error);
+        res.status(500).json({ message: 'Failed to generate document' });
+    }
+};
 
 export const uploadAndAnalyze = async (req, res) => {
     try {

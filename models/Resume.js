@@ -24,7 +24,21 @@ const resumeSchema = new mongoose.Schema({
         prioritizedRecommendations: [String],
         suggestedProjects: [String],
         learningRoadmap: [String],
-        finalHiringReadinessSummary: String
+        finalHiringReadinessSummary: String,
+        resumeEnhancements: [{
+            section: String,
+            suggestion: String
+        }],
+        recreatedResume: {
+            summary: String,
+            experience: [{
+                role: String,
+                company: String,
+                duration: String,
+                bullets: [String]
+            }],
+            skills: [String]
+        }
     },
     basicChecks: {
         hasGithub: Boolean,

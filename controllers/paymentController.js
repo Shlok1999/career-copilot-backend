@@ -16,7 +16,7 @@ export const createOrder = async (req, res) => {
         }
 
         const options = {
-            amount: 249 * 100, // ₹249 in paise
+            amount: 99 * 100, // ₹99 in paise
             currency: "INR",
             receipt: `rcpt_${Date.now().toString(36)}`,
         };
