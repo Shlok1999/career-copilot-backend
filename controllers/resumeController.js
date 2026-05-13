@@ -3,6 +3,7 @@ import { extractTextFromPDF } from '../services/pdfService.js';
 import { analyzeResume } from '../ai/gemini.js';
 import { compareResumeWithMarket } from '../services/resumeMarketComparison.js';
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx';
+import { sendAnalysisReadyEmail } from '../services/emailService.js';
 
 export const downloadRecreatedResume = async (req, res) => {
     try {
@@ -220,6 +221,9 @@ export const uploadAndAnalyze = async (req, res) => {
             const marketAnalysisResult = await compareResumeWithMarket(resume, targetRole);
             resume.marketAnalysis = marketAnalysisResult;
             await resume.save();
+            
+            // Send email notification
+            await sendAnalysisReadyEmail(req.user.email, req.user.name, targetRole, resume.atsScore);
         } catch (marketError) {
             console.error("Market Fit Analysis Error during upload:", marketError);
         }

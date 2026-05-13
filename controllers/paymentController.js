@@ -11,12 +11,12 @@ const razorpay = new Razorpay({
 
 export const createOrder = async (req, res) => {
     try {
-        if (req.user.isPro) {
-            return res.status(400).json({ message: "User is already a Pro member." });
-        }
+        const { amount } = req.body; // Amount in INR
+        const validAmounts = [99, 299];
+        const finalAmount = validAmounts.includes(Number(amount)) ? Number(amount) : 99;
 
         const options = {
-            amount: 99 * 100, // ₹99 in paise
+            amount: finalAmount * 100, // in paise
             currency: "INR",
             receipt: `rcpt_${Date.now().toString(36)}`,
         };
@@ -31,7 +31,7 @@ export const createOrder = async (req, res) => {
 
 export const verifyPayment = async (req, res) => {
     try {
-        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature, plan } = req.body;
 
         const body = razorpay_order_id + "|" + razorpay_payment_id;
         const expectedSignature = crypto
@@ -44,11 +44,12 @@ export const verifyPayment = async (req, res) => {
             const user = await User.findById(req.user._id);
             if (user) {
                 user.isPro = true;
+                user.proPlan = plan === 'premium' ? 'premium' : 'basic';
                 user.isOnWaitlist = true;
                 await user.save();
             }
 
-            res.json({ success: true, message: "Payment verified successfully. Account upgraded to Pro!", isPro: true, isOnWaitlist: true });
+            res.json({ success: true, message: "Payment verified successfully. Account upgraded!", isPro: true, proPlan: user.proPlan });
         } else {
             res.status(400).json({ message: "Invalid payment signature" });
         }
