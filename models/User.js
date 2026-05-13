@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema({
     isPro: { type: Boolean, default: false },
     proPlan: { type: String, default: 'none' }, // 'none', 'basic' (₹99), 'premium' (₹299)
     isOnWaitlist: { type: Boolean, default: false },
+    proExpiresAt: { type: Date },
     resetPasswordToken: String,
     resetPasswordExpire: Date
 }, { timestamps: true });

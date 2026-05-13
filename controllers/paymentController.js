@@ -12,7 +12,7 @@ const razorpay = new Razorpay({
 export const createOrder = async (req, res) => {
     try {
         const { amount } = req.body; // Amount in INR
-        const validAmounts = [99, 299];
+        const validAmounts = [99, 149, 299];
         const finalAmount = validAmounts.includes(Number(amount)) ? Number(amount) : 99;
 
         const options = {
@@ -44,12 +44,19 @@ export const verifyPayment = async (req, res) => {
             const user = await User.findById(req.user._id);
             if (user) {
                 user.isPro = true;
-                user.proPlan = plan === 'premium' ? 'premium' : 'basic';
+                if (plan === 'full_access') {
+                    user.proPlan = 'full_access';
+                    const expiresAt = new Date();
+                    expiresAt.setMonth(expiresAt.getMonth() + 1);
+                    user.proExpiresAt = expiresAt;
+                } else {
+                    user.proPlan = plan === 'premium' ? 'premium' : 'basic';
+                }
                 user.isOnWaitlist = true;
                 await user.save();
             }
 
-            res.json({ success: true, message: "Payment verified successfully. Account upgraded!", isPro: true, proPlan: user.proPlan });
+            res.json({ success: true, message: "Payment verified successfully. Account upgraded!", isPro: true, proPlan: user.proPlan, proExpiresAt: user?.proExpiresAt });
         } else {
             res.status(400).json({ message: "Invalid payment signature" });
         }
