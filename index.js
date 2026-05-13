@@ -8,6 +8,7 @@ import resumeRoutes from './routes/resumeRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import roleRoutes from './routes/roleRoutes.js';
 import testRoutes from './routes/testRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 
 dotenv.config();
 
@@ -59,6 +60,7 @@ app.use('/api/resume', resumeRoutes);
 app.use('/api/payment', paymentRoutes);
 app.use('/api/roles', roleRoutes);
 app.use('/api/tests', testRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
