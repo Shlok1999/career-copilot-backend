@@ -16,7 +16,9 @@ dotenv.config();
 connectDB();
 
 import { startMarketDataCron } from './cron/marketDataCron.js';
+import { startKeepAliveCron } from './cron/keepAliveCron.js';
 startMarketDataCron();
+startKeepAliveCron();
 
 const app = express();
 
