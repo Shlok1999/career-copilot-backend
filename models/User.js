@@ -24,6 +24,7 @@ userSchema.pre('save', async function (next) {
 
 // Compare password for login
 userSchema.methods.matchPassword = async function (enteredPassword) {
+    if (!this.password) return false;  // account has no password (e.g. social sign-in)
     return await bcrypt.compare(enteredPassword, this.password);
 };
 
