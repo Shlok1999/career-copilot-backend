@@ -222,6 +222,12 @@ Format the response strictly as valid JSON. Do not wrap it in markdown code bloc
         // Fallback cleanup if model wrapped in code blocks despite instructions
         text = text.replace(/^```json\s*/, '').replace(/\s*```$/, '');
         const feedback = JSON.parse(text);
+        
+        if (feedback.questionBreakdown && feedback.questionBreakdown.length > 0) {
+            const total = feedback.questionBreakdown.reduce((sum, q) => sum + (q.score || 0), 0);
+            feedback.score = Math.round(total / feedback.questionBreakdown.length);
+        }
+        
         session.feedback = feedback;
     } catch (e) {
         console.error('Failed to parse interview feedback JSON:', e);
