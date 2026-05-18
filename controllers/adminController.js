@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import ScheduledTest from '../models/ScheduledTest.js';
 import Resume from '../models/Resume.js';
 import jwt from 'jsonwebtoken';
+import { getUsageStats } from '../utils/trackUsage.js';
 
 export const adminLogin = async (req, res) => {
     const { username, password } = req.body;
@@ -35,6 +36,15 @@ export const getUserResumes = async (req, res) => {
     try {
         const resumes = await Resume.find().populate('user', 'name email');
         res.json(resumes);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const getAICosts = async (req, res) => {
+    try {
+        const stats = await getUsageStats();
+        res.json(stats);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

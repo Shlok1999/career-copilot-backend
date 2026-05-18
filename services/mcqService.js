@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import Question from '../models/Question.js';
+import { trackUsage } from '../utils/trackUsage.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -40,6 +41,9 @@ export const generateQuestionsForSkills = async (skills, targetRole, difficulty 
                 responseMimeType: "application/json",
             }
         });
+
+        // Track token usage — fire and forget
+        trackUsage(response, 'mcq_generation', null, { skills, targetRole });
 
         let text = response.text.trim();
         // Remove markdown formatting if present

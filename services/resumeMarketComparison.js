@@ -1,6 +1,7 @@
 import MarketRoleAnalysis from '../models/MarketRoleAnalysis.js';
 import TargetRole from '../models/TargetRole.js';
 import { GoogleGenAI } from '@google/genai';
+import { trackUsage } from '../utils/trackUsage.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -334,7 +335,7 @@ Generate the response strictly as a JSON object with the following exact keys ma
     return await callGeminiJSON(prompt);
 };
 
-const callGeminiJSON = async (prompt) => {
+const callGeminiJSON = async (prompt, userId = null) => {
     try {
         const response = await ai.models.generateContent({
             model: "gemini-2.5-flash",
@@ -343,6 +344,9 @@ const callGeminiJSON = async (prompt) => {
                 responseMimeType: "application/json",
             }
         });
+
+        // Track token usage — fire and forget
+        trackUsage(response, 'resume_analysis', userId);
 
         let text = response.text.trim();
         return JSON.parse(text);
