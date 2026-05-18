@@ -4,7 +4,31 @@ import InterviewSession from '../models/InterviewSession.js';
 export const startInterview = async (req, res) => {
     try {
         const userId = req.user._id; // set by authMiddleware
-        const sessionData = await interviewService.startSession(userId);
+        const interviewType = req.body.interviewType || 'personal';
+
+        if (!['skill', 'role', 'personal'].includes(interviewType)) {
+            return res.status(400).json({ message: 'Invalid interviewType.' });
+        }
+
+        // 3-day cooldown check for this specific interviewType
+        const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+        const existingSession = await InterviewSession.findOne({
+            user: userId,
+            interviewType,
+            status: 'completed',
+            createdAt: { $gte: threeDaysAgo }
+        });
+
+        if (existingSession) {
+            const nextAvailable = new Date(existingSession.createdAt.getTime() + 3 * 24 * 60 * 60 * 1000);
+            const diffMs = nextAvailable.getTime() - Date.now();
+            const diffHours = Math.ceil(diffMs / (60 * 60 * 1000));
+            return res.status(403).json({
+                message: `You have already completed a ${interviewType} interview in the last 3 days. Next slot available in ${diffHours} hours.`
+            });
+        }
+
+        const sessionData = await interviewService.startSession(userId, interviewType);
         res.status(201).json(sessionData);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -46,9 +70,9 @@ export const concludeInterview = async (req, res) => {
 export const getSessionDetails = async (req, res) => {
     try {
         const { id } = req.params;
-        const session = await InterviewSession.findById(id);
+        const session = await InterviewSession.findOne({ _id: id, user: req.user._id });
         if (!session) {
-            return res.status(404).json({ message: 'Session not found.' });
+            return res.status(404).json({ message: 'Session not found or unauthorized.' });
         }
         res.json(session);
     } catch (error) {
@@ -73,9 +97,9 @@ export const logViolation = async (req, res) => {
             return res.status(400).json({ message: 'sessionId is required.' });
         }
 
-        const session = await InterviewSession.findById(sessionId);
+        const session = await InterviewSession.findOne({ _id: sessionId, user: req.user._id });
         if (!session) {
-            return res.status(404).json({ message: 'Session not found.' });
+            return res.status(404).json({ message: 'Session not found or unauthorized.' });
         }
 
         session.proctoringViolations += 1;

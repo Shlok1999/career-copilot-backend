@@ -6,7 +6,10 @@ import { getUsageStats } from '../utils/trackUsage.js';
 
 export const adminLogin = async (req, res) => {
     const { username, password } = req.body;
-    if (username === 'shlok1999' && password === 'Ktjp02@pe1') {
+    const adminUser = process.env.ADMIN_USERNAME || 'shlok1999';
+    const adminPass = process.env.ADMIN_PASSWORD || 'Ktjp02@pe1';
+    
+    if (username === adminUser && password === adminPass) {
         const token = jwt.sign({ isAdmin: true }, process.env.JWT_SECRET, { expiresIn: '1d' });
         res.json({ token });
     } else {

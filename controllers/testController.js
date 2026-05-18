@@ -66,9 +66,9 @@ export const startTest = async (req, res) => {
 export const submitTest = async (req, res) => {
     try {
         const { answers } = req.body; // Array of { questionId, selectedOption }
-        const test = await ScheduledTest.findById(req.params.id).populate('questions');
+        const test = await ScheduledTest.findOne({ _id: req.params.id, user: req.user._id }).populate('questions');
         
-        if (!test) return res.status(404).json({ message: "Test not found" });
+        if (!test) return res.status(404).json({ message: "Test not found or unauthorized" });
         if (test.status !== 'pending') return res.status(400).json({ message: "Test already submitted" });
 
         let correctCount = 0;

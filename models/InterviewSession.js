@@ -9,6 +9,12 @@ const interviewSessionSchema = new mongoose.Schema({
         enum: ['ongoing', 'completed', 'timeout', 'aborted'],
         default: 'ongoing'
     },
+    interviewType: {
+        type: String,
+        enum: ['skill', 'role', 'personal'],
+        required: true,
+        default: 'personal'
+    },
     messages: [{
         role: { type: String, enum: ['interviewer', 'candidate'], required: true },
         text: { type: String, required: true },
