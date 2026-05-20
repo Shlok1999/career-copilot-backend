@@ -12,34 +12,7 @@ const resumeSchema = new mongoose.Schema({
     }],
     rawText: { type: String },
     analysis: { type: Object },
-    marketAnalysis: {
-        atsScore: Number,
-        executiveSummary: String,
-        marketComparisonOverview: String,
-        strongestAreas: [String],
-        weakEvidenceAreas: [String],
-        seniorityGaps: [String],
-        missingHighImpactSkills: [String],
-        rolePositioning: String,
-        prioritizedRecommendations: [String],
-        suggestedProjects: [String],
-        learningRoadmap: [String],
-        finalHiringReadinessSummary: String,
-        resumeEnhancements: [{
-            section: String,
-            suggestion: String
-        }],
-        recreatedResume: {
-            summary: String,
-            experience: [{
-                role: String,
-                company: String,
-                duration: String,
-                bullets: [String]
-            }],
-            skills: [String]
-        }
-    },
+    marketAnalysis: { type: Object },
     basicChecks: {
         hasGithub: Boolean,
         hasPortfolio: Boolean,

@@ -67,7 +67,7 @@ Keep the question natural, conversational, and brief (max 2-3 sentences). Output
         contents: prompt
     });
 
-    trackUsage(response, 'interview_turn', userId, { stage: 'start', interviewType });
+    trackUsage(response, 'interview_turn', userId, { stage: 'start', interviewType }, 'gemini-2.5-flash');
 
     const openingQuestion = response.text.trim();
 
@@ -149,7 +149,7 @@ ${modeInstruction}
         contents: prompt
     });
 
-    trackUsage(response, 'interview_turn', userId, { sessionId, turnCount });
+    trackUsage(response, 'interview_turn', userId, { sessionId, turnCount }, 'gemini-2.5-flash');
 
     const nextQuestion = response.text.trim();
     session.messages.push({ role: 'interviewer', text: nextQuestion });
@@ -215,7 +215,7 @@ Format the response strictly as valid JSON. Do not wrap it in markdown code bloc
         }
     });
 
-    trackUsage(response, 'interview_feedback', userId, { sessionId: session._id });
+    trackUsage(response, 'interview_feedback', userId, { sessionId: session._id }, 'gemini-2.5-flash');
 
     try {
         let text = response.text.trim();

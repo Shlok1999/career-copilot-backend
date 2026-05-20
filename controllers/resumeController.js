@@ -201,7 +201,7 @@ export const uploadAndAnalyze = async (req, res) => {
         };
 
         // 3. Call Gemini for basic extraction
-        const analysis = await analyzeResume(rawText, targetRole, req.user.isPro);
+        const analysis = await analyzeResume(rawText, targetRole, req.user.isPro, req.user._id);
 
         // 4. Save to MongoDB initially
         let resume = await Resume.create({

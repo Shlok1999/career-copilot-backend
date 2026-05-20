@@ -9,7 +9,7 @@ import TokenUsage from '../models/TokenUsage.js';
  * @param {string|null} userId - The user who triggered the call (can be null for system/cron jobs)
  * @param {object} metadata  - Optional extra context (resumeId, sessionId, etc.)
  */
-export const trackUsage = async (response, operation, userId = null, metadata = {}) => {
+export const trackUsage = async (response, operation, userId = null, metadata = {}, model = 'gemini-2.5-flash') => {
     try {
         const usageMeta = response?.usageMetadata || {};
 
@@ -24,6 +24,7 @@ export const trackUsage = async (response, operation, userId = null, metadata = 
             promptTokens,
             completionTokens,
             totalTokens,
+            model,
             metadata
         });
     } catch (err) {

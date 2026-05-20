@@ -346,7 +346,7 @@ const callGeminiJSON = async (prompt, userId = null) => {
         });
 
         // Track token usage — fire and forget
-        trackUsage(response, 'resume_analysis', userId);
+        trackUsage(response, 'resume_analysis', userId, {}, 'gemini-2.5-flash');
 
         let text = response.text.trim();
         return JSON.parse(text);

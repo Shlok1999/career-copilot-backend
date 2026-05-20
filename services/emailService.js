@@ -95,3 +95,36 @@ export const sendPasswordResetEmail = async (email, resetUrl) => {
         console.error("Error sending password reset email:", error);
     }
 };
+
+export const sendCompanyApprovalEmail = async (email, companyName, username, password) => {
+    const mailOptions = {
+        from: '"Playtree for Enterprise" <09shlok1999ae1@gmail.com>',
+        to: email,
+        subject: `Your Playtree Enterprise Account has been Approved!`,
+        html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+                <h2 style="color: #bf4624;">Congratulations, ${companyName}!</h2>
+                <p>Your request for corporate access to Playtree Enterprise has been approved.</p>
+                <p>You can now log in to your custom corporate portal to create screening pipelines, add job descriptions, and view automated candidate assessment results.</p>
+                
+                <div style="background: #fdfaf4; padding: 20px; border: 1px solid #e0d9cf; border-radius: 12px; margin: 20px 0;">
+                    <h3 style="margin-top: 0; color: #bf4624;">Your Login Credentials</h3>
+                    <p style="margin: 8px 0;"><strong>Username:</strong> <code style="background: #eee; padding: 2px 6px; borderRadius: 4px;">${username}</code></p>
+                    <p style="margin: 8px 0;"><strong>Password:</strong> <code style="background: #eee; padding: 2px 6px; borderRadius: 4px;">${password}</code></p>
+                </div>
+                
+                <p>To access your dashboard, click the button below to log in:</p>
+                <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/business/login" style="display: inline-block; background: #bf4624; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px; text-align: center;">Access Employer Dashboard</a>
+                <br><br>
+                <p>Best Regards,<br>The Playtree Enterprise Team</p>
+            </div>
+        `
+    };
+
+    try {
+        await transporter.sendMail(mailOptions);
+        console.log(`Company approval credentials email sent to ${email}`);
+    } catch (error) {
+        console.error("Error sending company approval credentials email:", error);
+    }
+};

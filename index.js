@@ -10,6 +10,8 @@ import roleRoutes from './routes/roleRoutes.js';
 import testRoutes from './routes/testRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import interviewRoutes from './routes/interviewRoutes.js';
+import companyLeadRoutes from './routes/companyLeadRoutes.js';
+import companyRoutes from './routes/companyRoutes.js';
 
 
 dotenv.config();
@@ -66,6 +68,8 @@ app.use('/api/roles', roleRoutes);
 app.use('/api/tests', testRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/interview', interviewRoutes);
+app.use('/api/leads', companyLeadRoutes);
+app.use('/api/companies', companyRoutes);
 
 
 // Health check endpoint

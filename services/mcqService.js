@@ -43,7 +43,7 @@ export const generateQuestionsForSkills = async (skills, targetRole, difficulty 
         });
 
         // Track token usage — fire and forget
-        trackUsage(response, 'mcq_generation', null, { skills, targetRole });
+        trackUsage(response, 'mcq_generation', null, { skills, targetRole }, 'gemini-2.5-flash');
 
         let text = response.text.trim();
         // Remove markdown formatting if present

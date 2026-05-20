@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
+import { trackUsage } from '../utils/trackUsage.js';
 
 dotenv.config();
 
@@ -10,7 +11,7 @@ if (process.env.GEMINI_API_KEY) {
     console.warn("⚠️ GEMINI_API_KEY is missing. AI functionality will fail.");
 }
 
-export const analyzeResume = async (resumeText, targetRole, isPro = false) => {
+export const analyzeResume = async (resumeText, targetRole, isPro = false, userId = null) => {
     if (!ai) {
         throw new Error("Gemini AI is not initialized. Check your GEMINI_API_KEY.");
     }
@@ -44,6 +45,9 @@ export const analyzeResume = async (resumeText, targetRole, isPro = false) => {
                 responseMimeType: "application/json",
             }
         });
+
+        // Track token usage — fire and forget
+        trackUsage(response, 'resume_analysis', userId, {}, selectedModel);
 
         // The response text should be JSON due to responseMimeType
         return JSON.parse(response.text);
