@@ -27,7 +27,7 @@ export const createCalendarEvent = async (userId, testDetails) => {
     const calendar = google.calendar({ version: 'v3', auth: oauth2Client });
 
     const event = {
-        summary: `Playtree Assessment: ${testDetails.skills.join(', ')}`,
+        summary: `SlashCareers Assessment: ${testDetails.skills.join(', ')}`,
         description: `Your scheduled weekend assessment for ${testDetails.skills.join(', ')}. Focus on these areas!`,
         start: {
             dateTime: new Date(testDetails.testDate).toISOString(),

@@ -1,6 +1,11 @@
 import Company from '../models/Company.js';
 import CompanyJob from '../models/CompanyJob.js';
 import CompanyCandidate from '../models/CompanyCandidate.js';
+import CompanyScreeningRecord from '../models/CompanyScreeningRecord.js';
+import Resume from '../models/Resume.js';
+import { sendScreeningNextRoundEmail } from '../services/emailService.js';
+import { extractTextFromPDF } from '../services/pdfService.js';
+import { analyzeResumeForScreening } from '../ai/gemini.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 
@@ -88,21 +93,15 @@ export const getJobs = async (req, res) => {
     }
 };
 
-export const getCandidates = async (req, res) => {
+// Fetch screening records from CompanyScreeningRecord (contains full AI analysis)
+// Used by the recruiter dashboard — replaces the old CompanyCandidate-based endpoint
+export const getScreeningRecords = async (req, res) => {
     try {
-        // 1. Find all job IDs belonging to the logged-in company
-        const jobs = await CompanyJob.find({ company: req.company._id });
-        const jobIds = jobs.map(j => j._id);
-
-        // 2. Fetch all candidates matching those job IDs and populate details
-        const candidates = await CompanyCandidate.find({ job: { $in: jobIds } })
-            .populate('job', 'title')
-            .populate('resume')
-            .populate('interviewSession')
+        const records = await CompanyScreeningRecord.find({ company: req.company._id })
             .sort({ createdAt: -1 });
-
-        res.json(candidates);
+        res.json(records);
     } catch (error) {
+        console.error('getScreeningRecords error:', error);
         res.status(500).json({ message: error.message });
     }
 };
@@ -123,34 +122,97 @@ export const getJobDetailsByScreeningId = async (req, res) => {
     }
 };
 
-// Public endpoint to register a candidate application via screening URL
-export const submitCandidateApplication = async (req, res) => {
+// Public endpoint: any external candidate can apply (no auth required)
+// Accepts multipart/form-data: name, email, resume (PDF file)
+export const publicScreeningApply = async (req, res) => {
     try {
         const { screeningUrlId } = req.params;
-        const { name, email, resumeId, mcqScore, interviewSessionId } = req.body;
+        const { name, email } = req.body;
 
-        if (!name || !email) {
-            return res.status(400).json({ message: 'Candidate Name and Email are required.' });
+        // --- Input Validation ---
+        if (!name || !String(name).trim()) {
+            return res.status(400).json({ message: 'Full name is required.' });
+        }
+        if (!email || !String(email).trim()) {
+            return res.status(400).json({ message: 'Email address is required.' });
+        }
+        if (!req.file) {
+            return res.status(400).json({ message: 'Resume PDF file is required.' });
         }
 
-        const job = await CompanyJob.findOne({ screeningUrlId });
+        const candidateName = String(name).trim();
+        const candidateEmail = String(email).trim().toLowerCase();
+
+        // --- Fetch Job & Company ---
+        const job = await CompanyJob.findOne({ screeningUrlId }).populate('company');
         if (!job) {
-            return res.status(404).json({ message: 'Screening pipeline not found.' });
+            return res.status(404).json({ message: 'Screening pipeline not found or has been deactivated.' });
         }
 
-        const newApplication = new CompanyCandidate({
-            job: job._id,
-            name: String(name).trim(),
-            email: String(email).trim().toLowerCase(),
-            resume: resumeId || null,
-            mcqScore: mcqScore !== undefined ? Number(mcqScore) : null,
-            interviewSession: interviewSessionId || null,
-            status: 'applied'
-        });
+        // --- Run AI Resume Analysis (richer recruiter analysis) ---
+        let atsScore = null;
+        let analysisData = null;
+        try {
+            const rawText = await extractTextFromPDF(req.file.buffer);
+            if (!rawText || rawText.trim().length < 50) {
+                return res.status(400).json({
+                    message: 'Could not extract text from the uploaded PDF. Please ensure it is a text-based PDF, not a scanned image.'
+                });
+            }
+            analysisData = await analyzeResumeForScreening(rawText, job.title);
+            atsScore = analysisData?.atsScore || null;
+        } catch (aiErr) {
+            console.error('AI resume analysis error during public screening:', aiErr);
+            // Non-fatal — save submission without scores
+        }
 
-        await newApplication.save();
-        res.status(201).json({ success: true, message: 'Application submitted successfully!', application: newApplication });
+        const isShortlisted = atsScore !== null && atsScore > 70;
+
+        // --- Save to CompanyScreeningRecord (primary recruiter data source) ---
+        try {
+            await CompanyScreeningRecord.create({
+                company: job.company._id,
+                companyName: job.company.companyName,
+                job: job._id,
+                jobTitle: job.title,
+                candidate: null,
+                candidateName,
+                candidateEmail,
+                resume: null,
+                atsScore,
+                analysisData,       // full AI breakdown for recruiter dashboard
+                isShortlisted,
+                status: isShortlisted ? 'shortlisted' : 'screened',
+                screeningUrlId
+            });
+        } catch (recordErr) {
+            console.error('Error saving CompanyScreeningRecord:', recordErr);
+            // Non-fatal — proceed with response
+        }
+
+        // --- Send Shortlisting Email (only if score > 70) ---
+        if (isShortlisted) {
+            try {
+                await sendScreeningNextRoundEmail(
+                    candidateEmail,
+                    candidateName,
+                    job.title,
+                    job.company.companyName
+                );
+            } catch (emailErr) {
+                console.error('Error sending shortlisting email:', emailErr);
+                // Non-fatal
+            }
+        }
+
+        return res.status(201).json({
+            success: true,
+            message: 'Application submitted successfully!',
+            isShortlisted,
+            atsScore
+        });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('publicScreeningApply error:', error);
+        return res.status(500).json({ message: 'An unexpected error occurred. Please try again.' });
     }
 };

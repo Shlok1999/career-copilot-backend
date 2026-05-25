@@ -10,7 +10,7 @@ const tokenUsageSchema = new mongoose.Schema({
     operation: {
         type: String,
         required: true,
-        enum: ['resume_analysis', 'mcq_generation', 'interview_turn', 'interview_feedback', 'market_analysis', 'other']
+        enum: ['resume_analysis', 'screening_analysis', 'mcq_generation', 'interview_turn', 'interview_feedback', 'market_analysis', 'other']
     },
     model: { type: String, default: 'gemini-2.5-flash' },
     promptTokens: { type: Number, default: 0 },

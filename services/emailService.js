@@ -12,14 +12,14 @@ const transporter = nodemailer.createTransport({
 
 export const sendWelcomeEmail = async (email, name) => {
     const mailOptions = {
-        from: '"Playtree AI" <09shlok1999ae1@gmail.com>',
+        from: '"SlashCareers AI" <09shlok1999ae1@gmail.com>',
         to: email,
-        subject: 'Welcome to Playtree AI - Your Career Copilot!',
+        subject: 'Welcome to SlashCareers AI - Your Career Copilot!',
         html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; borderRadius: 10px;">
-                <h2 style="color: #ea580c;">Welcome to Playtree, ${name}!</h2>
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; borderRadius: 10px;">
+                <h2 style="color: #ea580c;">Welcome to SlashCareers, ${name}!</h2>
                 <p>We are thrilled to have you on board. Your journey to a better career starts here.</p>
-                <p>With Playtree, you can:</p>
+                <p>With SlashCareers, you can:</p>
                 <ul>
                     <li>Get professional ATS analysis for your resumes.</li>
                     <li>Unlock custom roadmaps for your target roles.</li>
@@ -27,7 +27,7 @@ export const sendWelcomeEmail = async (email, name) => {
                 </ul>
                 <p>Ready to start? Upload your resume to the dashboard and let AI do the rest.</p>
                 <br>
-                <p>Best Regards,<br>The Playtree Team</p>
+                <p>Best Regards,<br>The SlashCareers Team</p>
             </div>
         `
     };
@@ -42,7 +42,7 @@ export const sendWelcomeEmail = async (email, name) => {
 
 export const sendAnalysisReadyEmail = async (email, name, role, score) => {
     const mailOptions = {
-        from: '"Playtree AI" <09shlok1999ae1@gmail.com>',
+        from: '"SlashCareers AI" <09shlok1999ae1@gmail.com>',
         to: email,
         subject: `Your Resume Analysis for ${role} is Ready!`,
         html: `
@@ -57,7 +57,7 @@ export const sendAnalysisReadyEmail = async (email, name, role, score) => {
                 <p><strong>Next Steps:</strong> Head over to the Roadmap tab to select your priority skills for this weekend's assessment.</p>
                 <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px;">Review Analysis Now</a>
                 <br><br>
-                <p>Best Regards,<br>The Playtree Team</p>
+                <p>Best Regards,<br>The SlashCareers Team</p>
             </div>
         `
     };
@@ -72,9 +72,9 @@ export const sendAnalysisReadyEmail = async (email, name, role, score) => {
 
 export const sendPasswordResetEmail = async (email, resetUrl) => {
     const mailOptions = {
-        from: '"Playtree AI" <09shlok1999ae1@gmail.com>',
+        from: '"SlashCareers AI" <09shlok1999ae1@gmail.com>',
         to: email,
-        subject: 'Password Reset Request - Playtree AI',
+        subject: 'Password Reset Request - SlashCareers AI',
         html: `
             <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; borderRadius: 10px;">
                 <h2 style="color: #ea580c;">Password Reset Request</h2>
@@ -83,7 +83,7 @@ export const sendPasswordResetEmail = async (email, resetUrl) => {
                 <a href="${resetUrl}" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin: 20px 0;">Reset Password</a>
                 <p>If you did not request this, please ignore this email and your password will remain unchanged.</p>
                 <br>
-                <p>Best Regards,<br>The Playtree Team</p>
+                <p>Best Regards,<br>The SlashCareers Team</p>
             </div>
         `
     };
@@ -98,13 +98,13 @@ export const sendPasswordResetEmail = async (email, resetUrl) => {
 
 export const sendCompanyApprovalEmail = async (email, companyName, username, password) => {
     const mailOptions = {
-        from: '"Playtree for Enterprise" <09shlok1999ae1@gmail.com>',
+        from: '"SlashCareers for Enterprise" <09shlok1999ae1@gmail.com>',
         to: email,
-        subject: `Your Playtree Enterprise Account has been Approved!`,
+        subject: `Your SlashCareers Enterprise Account has been Approved!`,
         html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-                <h2 style="color: #bf4624;">Congratulations, ${companyName}!</h2>
-                <p>Your request for corporate access to Playtree Enterprise has been approved.</p>
+            <div style="font-family: Arial, sans-serif; color: #1e1e10; line-height: 1.6; max-width: 600px; margin: 0 auto; border: 1px solid #e0d9cf; border-radius: 12px; padding: 32px;">
+                <h2 style="color: #bf4624; margin-top: 0;">Welcome aboard, ${companyName}!</h2>
+                <p>Your request for corporate access to SlashCareers Enterprise has been approved.</p>
                 <p>You can now log in to your custom corporate portal to create screening pipelines, add job descriptions, and view automated candidate assessment results.</p>
                 
                 <div style="background: #fdfaf4; padding: 20px; border: 1px solid #e0d9cf; border-radius: 12px; margin: 20px 0;">
@@ -116,7 +116,7 @@ export const sendCompanyApprovalEmail = async (email, companyName, username, pas
                 <p>To access your dashboard, click the button below to log in:</p>
                 <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/business/login" style="display: inline-block; background: #bf4624; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px; text-align: center;">Access Employer Dashboard</a>
                 <br><br>
-                <p>Best Regards,<br>The Playtree Enterprise Team</p>
+                <p>Best Regards,<br>The SlashCareers Enterprise Team</p>
             </div>
         `
     };
@@ -128,3 +128,41 @@ export const sendCompanyApprovalEmail = async (email, companyName, username, pas
         console.error("Error sending company approval credentials email:", error);
     }
 };
+
+export const sendScreeningNextRoundEmail = async (email, candidateName, jobTitle, companyName) => {
+    const mailOptions = {
+        from: '"SlashCareers for Enterprise" <09shlok1999ae1@gmail.com>',
+        to: email,
+        subject: `Your application has been selected for the next round!`,
+        html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+                <div style="text-align: center; margin-bottom: 24px;">
+                    <div style="display: inline-block; background: #dcfce7; padding: 16px; border-radius: 50%; margin-bottom: 12px;">
+                        <span style="font-size: 32px;">✅</span>
+                    </div>
+                    <h2 style="color: #166534; margin: 0;">Congratulations, ${candidateName}!</h2>
+                </div>
+                <p style="font-size: 16px; color: #1e1e10;">Your application for <strong>${jobTitle}</strong> at <strong>${companyName}</strong> has been successfully screened.</p>
+                <div style="background: #f0fdf4; padding: 20px; border: 1px solid #bbf7d0; border-radius: 12px; margin: 20px 0; text-align: center;">
+                    <p style="margin: 0; font-size: 18px; font-weight: 700; color: #166534;">
+                        🎉 Your application has been selected for the next round of interview.
+                    </p>
+                    <p style="margin: 10px 0 0 0; color: #4a7c59; font-size: 14px;">
+                        Recruiters will get back to you soon with further details.
+                    </p>
+                </div>
+                <p style="color: #6b6a67; font-size: 14px;">Please keep an eye on your email inbox for the next steps from the <strong>${companyName}</strong> hiring team.</p>
+                <br>
+                <p>Best of luck,<br><strong>The SlashCareers Enterprise Team</strong></p>
+            </div>
+        `
+    };
+
+    try {
+        await transporter.sendMail(mailOptions);
+        console.log(`Screening next round email sent to ${email}`);
+    } catch (error) {
+        console.error("Error sending screening next round email:", error);
+    }
+};
+

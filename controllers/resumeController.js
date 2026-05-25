@@ -222,8 +222,10 @@ export const uploadAndAnalyze = async (req, res) => {
             resume.marketAnalysis = marketAnalysisResult;
             await resume.save();
             
-            // Send email notification
-            await sendAnalysisReadyEmail(req.user.email, req.user.name, targetRole, resume.atsScore);
+            // Only send analysis email for regular user uploads, NOT company screening pipelines
+            if (!req.body.isCompanyScreening) {
+                await sendAnalysisReadyEmail(req.user.email, req.user.name, targetRole, resume.atsScore);
+            }
         } catch (marketError) {
             console.error("Market Fit Analysis Error during upload:", marketError);
         }

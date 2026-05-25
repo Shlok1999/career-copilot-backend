@@ -74,7 +74,7 @@ app.use('/api/companies', companyRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-    res.json({ status: 'ok', message: 'Playtree MVC Backend is running.' });
+    res.json({ status: 'ok', message: 'SlashCareers MVC Backend is running.' });
 });
 
 // Error Handling Middleware
