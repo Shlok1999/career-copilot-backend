@@ -3,7 +3,12 @@ import CompanyJob from '../models/CompanyJob.js';
 import CompanyCandidate from '../models/CompanyCandidate.js';
 import CompanyScreeningRecord from '../models/CompanyScreeningRecord.js';
 import Resume from '../models/Resume.js';
-import { sendScreeningNextRoundEmail } from '../services/emailService.js';
+import { sendScreeningNextRoundEmail, sendFinalRoundEmail } from '../services/emailService.js';
+import {
+    startScreeningSession,
+    handleScreeningTurn,
+    concludeScreeningSession
+} from '../services/interviewService.js';
 import { extractTextFromPDF } from '../services/pdfService.js';
 import { analyzeResumeForScreening } from '../ai/gemini.js';
 import jwt from 'jsonwebtoken';
@@ -169,8 +174,9 @@ export const publicScreeningApply = async (req, res) => {
         const isShortlisted = atsScore !== null && atsScore > 70;
 
         // --- Save to CompanyScreeningRecord (primary recruiter data source) ---
+        let record = null;
         try {
-            await CompanyScreeningRecord.create({
+            record = await CompanyScreeningRecord.create({
                 company: job.company._id,
                 companyName: job.company.companyName,
                 job: job._id,
@@ -191,13 +197,16 @@ export const publicScreeningApply = async (req, res) => {
         }
 
         // --- Send Shortlisting Email (only if score > 70) ---
-        if (isShortlisted) {
+        if (isShortlisted && record) {
             try {
+                const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+                const interviewUrl = `${frontendUrl}/careers/${screeningUrlId}?recordId=${record._id}`;
                 await sendScreeningNextRoundEmail(
                     candidateEmail,
                     candidateName,
                     job.title,
-                    job.company.companyName
+                    job.company.companyName,
+                    interviewUrl
                 );
             } catch (emailErr) {
                 console.error('Error sending shortlisting email:', emailErr);
@@ -209,10 +218,128 @@ export const publicScreeningApply = async (req, res) => {
             success: true,
             message: 'Application submitted successfully!',
             isShortlisted,
-            atsScore
+            atsScore,
+            recordId: record ? record._id : null
         });
     } catch (error) {
         console.error('publicScreeningApply error:', error);
         return res.status(500).json({ message: 'An unexpected error occurred. Please try again.' });
+    }
+};
+
+export const startPublicScreeningInterview = async (req, res) => {
+    try {
+        const { recordId } = req.body;
+        if (!recordId) {
+            return res.status(400).json({ message: 'recordId is required.' });
+        }
+        const sessionData = await startScreeningSession(recordId);
+        res.status(201).json(sessionData);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const submitPublicScreeningInterviewTurn = async (req, res) => {
+    try {
+        const { recordId, answer } = req.body;
+        if (!recordId || typeof answer !== 'string') {
+            return res.status(400).json({ message: 'recordId and answer string are required.' });
+        }
+        const result = await handleScreeningTurn(recordId, answer);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const concludePublicScreeningInterview = async (req, res) => {
+    try {
+        const { recordId } = req.body;
+        if (!recordId) {
+            return res.status(400).json({ message: 'recordId is required.' });
+        }
+        const result = await concludeScreeningSession(recordId);
+        res.json(result);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const logPublicScreeningInterviewViolation = async (req, res) => {
+    try {
+        const { recordId } = req.body;
+        if (!recordId) {
+            return res.status(400).json({ message: 'recordId is required.' });
+        }
+
+        const record = await CompanyScreeningRecord.findById(recordId);
+        if (!record) {
+            return res.status(404).json({ message: 'Screening record not found.' });
+        }
+
+        record.proctoringViolations += 1;
+        await record.save();
+
+        res.json({ violations: record.proctoringViolations });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const getPublicScreeningRecordStatus = async (req, res) => {
+    try {
+        const { recordId } = req.params;
+        const record = await CompanyScreeningRecord.findById(recordId);
+        if (!record) {
+            return res.status(404).json({ message: 'Screening record not found.' });
+        }
+        res.json({
+            success: true,
+            candidateName: record.candidateName,
+            candidateEmail: record.candidateEmail,
+            isShortlisted: record.isShortlisted,
+            interviewStatus: record.interviewStatus,
+            interviewScore: record.interviewScore,
+            interviewFeedback: record.interviewFeedback
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export const callCandidateToFinalRound = async (req, res) => {
+    try {
+        const { recordId } = req.body;
+        if (!recordId) {
+            return res.status(400).json({ message: 'recordId is required.' });
+        }
+
+        const record = await CompanyScreeningRecord.findById(recordId);
+        if (!record) {
+            return res.status(404).json({ message: 'Screening record not found.' });
+        }
+
+        // Update record status to shortlisted
+        record.status = 'shortlisted';
+        record.isShortlisted = true;
+        await record.save();
+
+        // Send selection notification email (live interview will be scheduled externally)
+        await sendFinalRoundEmail(
+            record.candidateEmail,
+            record.candidateName,
+            record.jobTitle,
+            record.companyName
+        );
+
+        res.json({
+            success: true,
+            message: 'Candidate called to final live round and invitation email dispatched successfully!',
+            status: record.status,
+            isShortlisted: record.isShortlisted
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 };

@@ -1,6 +1,14 @@
+import dns from 'dns';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+
+// Force DNS resolution to prefer IPv4 first.
+// This prevents ENETUNREACH errors in environments (like many cloud/production servers)
+// where IPv6 is unresolved or has no public routing.
+if (dns && dns.setDefaultResultOrder) {
+    dns.setDefaultResultOrder('ipv4first');
+}
 import rateLimit from 'express-rate-limit';
 import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';

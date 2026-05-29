@@ -43,6 +43,7 @@ export const analyzeResume = async (resumeText, targetRole, isPro = false, userI
             contents: prompt,
             config: {
                 responseMimeType: "application/json",
+                temperature: 0.0,
             }
         });
 
@@ -97,6 +98,7 @@ export const analyzeResumeForScreening = async (resumeText, targetRole) => {
             contents: prompt,
             config: {
                 responseMimeType: "application/json",
+                temperature: 0.0,
             }
         });
 

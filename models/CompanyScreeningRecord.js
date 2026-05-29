@@ -71,6 +71,29 @@ const companyScreeningRecordSchema = new mongoose.Schema({
     screeningUrlId: {
         type: String,
         required: true
+    },
+    // Live AI Voice Interview fields
+    interviewStatus: {
+        type: String,
+        enum: ['none', 'ongoing', 'completed'],
+        default: 'none'
+    },
+    interviewScore: {
+        type: Number,
+        default: null
+    },
+    interviewMessages: [{
+        role: { type: String, enum: ['interviewer', 'candidate'] },
+        text: { type: String },
+        timestamp: { type: Date, default: Date.now }
+    }],
+    interviewFeedback: {
+        type: Object,
+        default: null
+    },
+    proctoringViolations: {
+        type: Number,
+        default: 0
     }
 }, { timestamps: true });
 

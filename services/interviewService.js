@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import InterviewSession from '../models/InterviewSession.js';
 import Resume from '../models/Resume.js';
+import CompanyScreeningRecord from '../models/CompanyScreeningRecord.js';
 import { trackUsage } from '../utils/trackUsage.js';
 import dotenv from 'dotenv';
 
@@ -247,5 +248,193 @@ Format the response strictly as valid JSON. Do not wrap it in markdown code bloc
         isFinished: true,
         sessionId: session._id,
         feedback: session.feedback
+    };
+};
+
+/**
+ * Initialize a new public candidate voice screening interview session.
+ */
+export const startScreeningSession = async (recordId) => {
+    if (!ai) throw new Error('Gemini API is not configured.');
+
+    // 1. Fetch the screening record
+    const record = await CompanyScreeningRecord.findById(recordId);
+    if (!record) throw new Error('Screening record not found.');
+
+    const targetRole = record.jobTitle;
+    const candidateName = record.candidateName;
+
+    // 2. Draft the opening question targeting resume details
+    const resumeSummary = record.analysisData || {};
+
+    const prompt = `You are a professional, expert technical interviewer conducting an automated live screening voice interview for the role of a ${targetRole} at ${record.companyName}.
+Candidate Name: ${candidateName}.
+Here is the candidate's parsed resume analysis summary:
+- Strong Areas: ${JSON.stringify(resumeSummary.strongAreas || [])}
+- Key Gaps: ${JSON.stringify(resumeSummary.priorityGaps || [])}
+
+Draft a highly professional technical opening question. It should:
+1. Warmly welcome the candidate (${candidateName}) to this live AI Interview for the ${targetRole} role at ${record.companyName}.
+2. Briefly acknowledge their background and ask them to introduce themselves and explain why they are excited about this specific opportunity.
+Keep the question natural, highly engaging, and brief (max 2-3 sentences). Output ONLY the raw text question to be read aloud.`;
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt
+    });
+
+    trackUsage(response, 'screening_interview_turn', null, { stage: 'start', recordId }, 'gemini-2.5-flash');
+
+    const openingQuestion = response.text.trim();
+
+    // 3. Update the record
+    record.interviewStatus = 'ongoing';
+    record.interviewMessages = [
+        { role: 'interviewer', text: openingQuestion }
+    ];
+    record.proctoringViolations = 0;
+    await record.save();
+
+    return {
+        recordId: record._id,
+        question: openingQuestion,
+        startedAt: new Date()
+    };
+};
+
+/**
+ * Handle a B2B candidate screening conversational turn.
+ */
+export const handleScreeningTurn = async (recordId, candidateAnswer) => {
+    if (!ai) throw new Error('Gemini API is not configured.');
+
+    const record = await CompanyScreeningRecord.findById(recordId);
+    if (!record) throw new Error('Screening record not found.');
+    if (record.interviewStatus !== 'ongoing') throw new Error('Screening interview has already ended.');
+
+    // Add candidate response
+    record.interviewMessages.push({ role: 'candidate', text: candidateAnswer });
+
+    const turnCount = record.interviewMessages.length;
+
+    // Check if we should conclude (max 10 turns = 5 questions + 5 answers)
+    if (turnCount >= 10) {
+        return concludeScreeningSession(record);
+    }
+
+    const chatHistory = record.interviewMessages.map(m => `${m.role === 'interviewer' ? 'Interviewer' : 'Candidate'}: ${m.text}`).join('\n');
+
+    const prompt = `You are a professional, sharp technical interviewer conducting a live screening voice interview for the role of ${record.jobTitle} at ${record.companyName}.
+Here is the conversation history so far:
+${chatHistory}
+
+The candidate's latest response: "${candidateAnswer}"
+
+Your task:
+1. Briefly evaluate their response mentally.
+2. Formulate a challenging follow-up question digging into the specific technical skill, system design aspect, or scenarios they described.
+3. Keep the response natural, highly professional, direct, and conversational.
+4. Keep the question brief (max 2-3 sentences). Do not include any formatting, markdown, greeting, or grading. Just output the question.`;
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt
+    });
+
+    trackUsage(response, 'screening_interview_turn', null, { recordId, turnCount }, 'gemini-2.5-flash');
+
+    const nextQuestion = response.text.trim();
+    record.interviewMessages.push({ role: 'interviewer', text: nextQuestion });
+    await record.save();
+
+    return {
+        isFinished: false,
+        question: nextQuestion
+    };
+};
+
+/**
+ * Conclude the B2B screening voice interview, grade performance, compile feedback, and update DB.
+ */
+export const concludeScreeningSession = async (recordOrId) => {
+    if (!ai) throw new Error('Gemini API is not configured.');
+
+    let record = typeof recordOrId === 'string' ? await CompanyScreeningRecord.findById(recordOrId) : recordOrId;
+    if (!record) throw new Error('Screening record not found.');
+
+    record.interviewStatus = 'completed';
+
+    // Format chat history
+    const chatHistory = record.interviewMessages.map(m => `${m.role === 'interviewer' ? 'Interviewer' : 'Candidate'}: ${m.text}`).join('\n');
+
+    const prompt = `You are an expert recruiter and technical assessor evaluating a live AI voice screening interview for the role of ${record.jobTitle} at ${record.companyName}.
+Analyze the following interview transcript:
+${chatHistory}
+
+Provide a structured feedback report in JSON format.
+You must return valid JSON that conforms exactly to the following structure:
+{
+  "score": 85, // Numeric score between 0 and 100 representing performance
+  "summary": "Clear high-level overview of how the candidate performed, their communication style, and technical depth.",
+  "strengths": [
+    "Specific strength 1 with evidence from transcript",
+    "Specific strength 2 with evidence"
+  ],
+  "weaknesses": [
+    "Specific area of improvement 1",
+    "Specific area of improvement 2"
+  ],
+  "questionBreakdown": [
+    {
+      "question": "The specific question asked by the interviewer",
+      "answer": "The candidate's response",
+      "score": 80, // Score for this specific answer (0-100)
+      "feedback": "Detailed constructive feedback for this response."
+    }
+  ]
+}
+
+Format the response strictly as valid JSON. Do not wrap it in markdown code blocks.`;
+
+    const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: {
+            responseMimeType: 'application/json'
+        }
+    });
+
+    trackUsage(response, 'screening_interview_feedback', null, { recordId: record._id }, 'gemini-2.5-flash');
+
+    try {
+        let text = response.text.trim();
+        text = text.replace(/^```json\s*/, '').replace(/\s*```$/, '');
+        const feedback = JSON.parse(text);
+        
+        if (feedback.questionBreakdown && feedback.questionBreakdown.length > 0) {
+            const total = feedback.questionBreakdown.reduce((sum, q) => sum + (q.score || 0), 0);
+            feedback.score = Math.round(total / feedback.questionBreakdown.length);
+        }
+        
+        record.interviewFeedback = feedback;
+        record.interviewScore = feedback.score;
+    } catch (e) {
+        console.error('Failed to parse screening interview feedback JSON:', e);
+        record.interviewFeedback = {
+            score: 70,
+            summary: "Interview completed. An issue occurred while compiling structured analysis.",
+            strengths: ["Interview completed successfully."],
+            weaknesses: ["Unable to run structured NLP analysis on responses."],
+            questionBreakdown: []
+        };
+        record.interviewScore = 70;
+    }
+
+    await record.save();
+
+    return {
+        isFinished: true,
+        recordId: record._id,
+        feedback: record.interviewFeedback
     };
 };

@@ -1,5 +1,14 @@
+import dns from 'dns';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+
+// Force DNS resolution to prefer IPv4 first.
+// This prevents ENETUNREACH errors in environments (like many cloud/production servers)
+// where IPv6 is unresolved or has no public routing.
+if (dns && dns.setDefaultResultOrder) {
+    dns.setDefaultResultOrder('ipv4first');
+}
+
 dotenv.config();
 
 const transporter = nodemailer.createTransport({
@@ -129,31 +138,40 @@ export const sendCompanyApprovalEmail = async (email, companyName, username, pas
     }
 };
 
-export const sendScreeningNextRoundEmail = async (email, candidateName, jobTitle, companyName) => {
+export const sendScreeningNextRoundEmail = async (email, candidateName, jobTitle, companyName, interviewUrl) => {
     const mailOptions = {
         from: '"SlashCareers for Enterprise" <09shlok1999ae1@gmail.com>',
         to: email,
         subject: `Your application has been selected for the next round!`,
         html: `
-            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
-                <div style="text-align: center; margin-bottom: 24px;">
-                    <div style="display: inline-block; background: #dcfce7; padding: 16px; border-radius: 50%; margin-bottom: 12px;">
-                        <span style="font-size: 32px;">✅</span>
+            <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px; border: 1px solid #e0d9cf; border-radius: 16px; background: #fcfaf7;">
+                <div style="text-align: center; margin-bottom: 28px;">
+                    <div style="display: inline-block; background: #dcfce7; padding: 16px; border-radius: 50%; margin-bottom: 16px; width: 44px; height: 44px; text-align: center; line-height: 44px;">
+                        <span style="font-size: 28px;">✅</span>
                     </div>
-                    <h2 style="color: #166534; margin: 0;">Congratulations, ${candidateName}!</h2>
+                    <h2 style="color: #166534; margin: 0; font-size: 24px; font-weight: 800;">Congratulations, ${candidateName}!</h2>
                 </div>
-                <p style="font-size: 16px; color: #1e1e10;">Your application for <strong>${jobTitle}</strong> at <strong>${companyName}</strong> has been successfully screened.</p>
-                <div style="background: #f0fdf4; padding: 20px; border: 1px solid #bbf7d0; border-radius: 12px; margin: 20px 0; text-align: center;">
-                    <p style="margin: 0; font-size: 18px; font-weight: 700; color: #166534;">
-                        🎉 Your application has been selected for the next round of interview.
+                <p style="font-size: 15px; color: #4a4947; line-height: 1.6; margin-bottom: 24px;">Your application for <strong>${jobTitle}</strong> at <strong>${companyName}</strong> has successfully passed the resume screening phase.</p>
+                
+                <div style="background: #fff; padding: 24px; border: 1px solid #e0d9cf; border-radius: 12px; margin: 24px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
+                    <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #bf4624;">
+                        🎙️ Live AI Voice Screening Interview
                     </p>
-                    <p style="margin: 10px 0 0 0; color: #4a7c59; font-size: 14px;">
-                        Recruiters will get back to you soon with further details.
+                    <p style="margin: 0 0 20px 0; color: #6b6a67; font-size: 14px; line-height: 1.5;">
+                        You are invited to complete a short, dynamic <strong>5-minute AI-powered voice screening interview</strong> to complete your application. This evaluates technical depth and core competencies for the role.
                     </p>
+                    <div style="text-align: center;">
+                        <a href="${interviewUrl}" style="display: inline-block; background: #bf4624; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(191,70,36,0.25);">
+                            Start AI Voice Interview Now
+                        </a>
+                    </div>
                 </div>
-                <p style="color: #6b6a67; font-size: 14px;">Please keep an eye on your email inbox for the next steps from the <strong>${companyName}</strong> hiring team.</p>
-                <br>
-                <p>Best of luck,<br><strong>The SlashCareers Enterprise Team</strong></p>
+
+                <p style="color: #8c8b88; font-size: 13px; line-height: 1.5; margin-top: 24px;">
+                    <em>Note: Please ensure you are in a quiet room with a functioning microphone before clicking the link. You can use standard desktop or mobile browsers.</em>
+                </p>
+                <hr style="border: 0; border-top: 1px solid #e0d9cf; margin: 28px 0;" />
+                <p style="margin: 0; color: #6b6a67; font-size: 14px;">Best of luck,<br><strong style="color: #bf4624;">The SlashCareers Enterprise Team</strong></p>
             </div>
         `
     };
@@ -163,6 +181,54 @@ export const sendScreeningNextRoundEmail = async (email, candidateName, jobTitle
         console.log(`Screening next round email sent to ${email}`);
     } catch (error) {
         console.error("Error sending screening next round email:", error);
+    }
+};
+
+export const sendFinalRoundEmail = async (email, candidateName, jobTitle, companyName) => {
+    const mailOptions = {
+        from: '"SlashCareers for Enterprise" <09shlok1999ae1@gmail.com>',
+        to: email,
+        subject: `🎉 Congratulations! You have been selected for the Final Interview Round at ${companyName}!`,
+        html: `
+            <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 32px; border: 1px solid #e0d9cf; border-radius: 16px; background: #fcfaf7;">
+                <div style="text-align: center; margin-bottom: 28px;">
+                    <div style="display: inline-block; background: #f3e8ff; padding: 16px; border-radius: 50%; margin-bottom: 16px; width: 44px; height: 44px; text-align: center; line-height: 44px;">
+                        <span style="font-size: 28px;">🎉</span>
+                    </div>
+                    <h2 style="color: #6b21a8; margin: 0; font-size: 24px; font-weight: 800;">Congratulations, ${candidateName}!</h2>
+                </div>
+                <p style="font-size: 15px; color: #4a4947; line-height: 1.6; margin-bottom: 24px;">
+                    We are thrilled to inform you that the hiring team at <strong>${companyName}</strong> has evaluated your AI Voice Screening Interview for the <strong>${jobTitle}</strong> position, and you have been successfully selected to advance to the <strong>Final Live Interview Round</strong>!
+                </p>
+
+                <div style="background: #fff; padding: 24px; border: 1px solid #e0d9cf; border-radius: 12px; margin: 24px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.02);">
+                    <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #8b5cf6;">
+                        📅 What Happens Next?
+                    </p>
+                    <p style="margin: 0; color: #6b6a67; font-size: 14px; line-height: 1.6;">
+                        The hiring team at <strong>${companyName}</strong> will be reaching out to you directly to schedule your live interview. Please keep an eye on your inbox and ensure your contact details are up to date.
+                    </p>
+                    <ul style="margin: 16px 0 0 0; padding-left: 20px; color: #4a4947; font-size: 14px; line-height: 1.8;">
+                        <li>Expect to hear from the team within the next <strong>2–3 business days</strong>.</li>
+                        <li>The interview will be conducted via a video or in-person format — details will be provided by the recruiter.</li>
+                        <li>Please ensure you have a stable internet connection and a quiet environment ready.</li>
+                    </ul>
+                </div>
+
+                <p style="color: #8c8b88; font-size: 13px; line-height: 1.5; margin-top: 24px;">
+                    <em>If you have any questions in the meantime, feel free to reply to this email and our team will assist you.</em>
+                </p>
+                <hr style="border: 0; border-top: 1px solid #e0d9cf; margin: 28px 0;" />
+                <p style="margin: 0; color: #6b6a67; font-size: 14px;">Warm regards,<br><strong style="color: #bf4624;">The SlashCareers Enterprise Team</strong></p>
+            </div>
+        `
+    };
+
+    try {
+        await transporter.sendMail(mailOptions);
+        console.log(`Final round selection email sent to ${email}`);
+    } catch (error) {
+        console.error("Error sending final round selection email:", error);
     }
 };
 

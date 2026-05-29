@@ -10,22 +10,25 @@ export const startInterview = async (req, res) => {
             return res.status(400).json({ message: 'Invalid interviewType.' });
         }
 
-        // 3-day cooldown check for this specific interviewType
-        const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
-        const existingSession = await InterviewSession.findOne({
-            user: userId,
-            interviewType,
-            status: 'completed',
-            createdAt: { $gte: threeDaysAgo }
-        });
-
-        if (existingSession) {
-            const nextAvailable = new Date(existingSession.createdAt.getTime() + 3 * 24 * 60 * 60 * 1000);
-            const diffMs = nextAvailable.getTime() - Date.now();
-            const diffHours = Math.ceil(diffMs / (60 * 60 * 1000));
-            return res.status(403).json({
-                message: `You have already completed a ${interviewType} interview in the last 3 days. Next slot available in ${diffHours} hours.`
+        // 3-day cooldown check for this specific interviewType (bypassed in development mode for seamless testing)
+        const isDev = process.env.NODE_ENV !== 'production';
+        if (!isDev) {
+            const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+            const existingSession = await InterviewSession.findOne({
+                user: userId,
+                interviewType,
+                status: 'completed',
+                createdAt: { $gte: threeDaysAgo }
             });
+
+            if (existingSession) {
+                const nextAvailable = new Date(existingSession.createdAt.getTime() + 3 * 24 * 60 * 60 * 1000);
+                const diffMs = nextAvailable.getTime() - Date.now();
+                const diffHours = Math.ceil(diffMs / (60 * 60 * 1000));
+                return res.status(403).json({
+                    message: `You have already completed a ${interviewType} interview in the last 3 days. Next slot available in ${diffHours} hours.`
+                });
+            }
         }
 
         const sessionData = await interviewService.startSession(userId, interviewType);
