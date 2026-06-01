@@ -94,6 +94,15 @@ const companyScreeningRecordSchema = new mongoose.Schema({
     proctoringViolations: {
         type: Number,
         default: 0
+    },
+    proctoringViolationLog: [{
+        violationType: { type: String, required: true },
+        confidence: { type: Number },
+        timestamp: { type: Date, default: Date.now }
+    }],
+    behavioralReport: {
+        type: String,
+        default: null
     }
 }, { timestamps: true });
 

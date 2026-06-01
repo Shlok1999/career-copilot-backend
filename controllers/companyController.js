@@ -268,7 +268,7 @@ export const concludePublicScreeningInterview = async (req, res) => {
 
 export const logPublicScreeningInterviewViolation = async (req, res) => {
     try {
-        const { recordId } = req.body;
+        const { recordId, violationType = 'unknown', confidence } = req.body;
         if (!recordId) {
             return res.status(400).json({ message: 'recordId is required.' });
         }
@@ -278,6 +278,13 @@ export const logPublicScreeningInterviewViolation = async (req, res) => {
             return res.status(404).json({ message: 'Screening record not found.' });
         }
 
+        // Add detailed textual log
+        record.proctoringViolationLog.push({
+            violationType,
+            confidence: confidence || null
+        });
+
+        // Increment basic counter
         record.proctoringViolations += 1;
         await record.save();
 

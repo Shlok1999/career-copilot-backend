@@ -21,6 +21,11 @@ const interviewSessionSchema = new mongoose.Schema({
         timestamp: { type: Date, default: Date.now }
     }],
     proctoringViolations: { type: Number, default: 0 },
+    proctoringViolationLog: [{
+        violationType: { type: String, enum: ['tab_switch', 'phone_detected', 'multiple_persons', 'audio_anomaly'] },
+        timestamp: { type: Date, default: Date.now },
+        confidence: { type: Number }
+    }],
     startedAt: { type: Date, default: Date.now },
     endedAt: { type: Date },
     durationSeconds: { type: Number, default: 0 },

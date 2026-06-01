@@ -10,7 +10,7 @@ const tokenUsageSchema = new mongoose.Schema({
     operation: {
         type: String,
         required: true,
-        enum: ['resume_analysis', 'screening_analysis', 'mcq_generation', 'interview_turn', 'interview_feedback', 'market_analysis', 'other']
+        enum: ['resume_analysis', 'screening_analysis', 'mcq_generation', 'interview_turn', 'interview_feedback', 'screening_interview_turn', 'screening_interview_feedback', 'market_analysis', 'other']
     },
     model: { type: String, default: 'gemini-2.5-flash' },
     promptTokens: { type: Number, default: 0 },
@@ -25,7 +25,7 @@ const tokenUsageSchema = new mongoose.Schema({
 // Auto-calculate cost before saving
 tokenUsageSchema.pre('save', function (next) {
     const USD_TO_INR = 83.5;
-    
+
     // Dynamically set prices based on model type (Pro vs Flash)
     let inputPricePer1M = 0.075;   // default Flash
     let outputPricePer1M = 0.30;   // default Flash
@@ -35,7 +35,7 @@ tokenUsageSchema.pre('save', function (next) {
         outputPricePer1M = 5.00;   // Pro model rates
     }
 
-    const inputCostUSD  = (this.promptTokens     / 1_000_000) * inputPricePer1M;
+    const inputCostUSD = (this.promptTokens / 1_000_000) * inputPricePer1M;
     const outputCostUSD = (this.completionTokens / 1_000_000) * outputPricePer1M;
     this.costINR = parseFloat(((inputCostUSD + outputCostUSD) * USD_TO_INR).toFixed(4));
     next();

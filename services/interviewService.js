@@ -3,6 +3,7 @@ import InterviewSession from '../models/InterviewSession.js';
 import Resume from '../models/Resume.js';
 import CompanyScreeningRecord from '../models/CompanyScreeningRecord.js';
 import { trackUsage } from '../utils/trackUsage.js';
+import { analyzeBehavior } from '../ai/gemini.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -428,6 +429,18 @@ Format the response strictly as valid JSON. Do not wrap it in markdown code bloc
             questionBreakdown: []
         };
         record.interviewScore = 70;
+    }
+
+    // Generate behavioral report if there are any proctoring logs
+    if (record.proctoringViolationLog && record.proctoringViolationLog.length > 0) {
+        try {
+            const behaviorReport = await analyzeBehavior(chatHistory, record.proctoringViolationLog);
+            record.behavioralReport = behaviorReport;
+        } catch (behaviorErr) {
+            console.error('Failed to generate behavioral report:', behaviorErr);
+        }
+    } else {
+        record.behavioralReport = "The candidate completed the interview with no detected behavioral or proctoring flags. They maintained focus throughout.";
     }
 
     await record.save();

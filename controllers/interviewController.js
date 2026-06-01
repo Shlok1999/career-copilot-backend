@@ -95,10 +95,13 @@ export const getInterviewHistory = async (req, res) => {
 
 export const logViolation = async (req, res) => {
     try {
-        const { sessionId } = req.body;
+        const { sessionId, violationType, confidence } = req.body;
         if (!sessionId) {
             return res.status(400).json({ message: 'sessionId is required.' });
         }
+
+        const validTypes = ['tab_switch', 'phone_detected', 'multiple_persons', 'audio_anomaly'];
+        const type = validTypes.includes(violationType) ? violationType : 'tab_switch';
 
         const session = await InterviewSession.findOne({ _id: sessionId, user: req.user._id });
         if (!session) {
@@ -106,6 +109,11 @@ export const logViolation = async (req, res) => {
         }
 
         session.proctoringViolations += 1;
+        session.proctoringViolationLog.push({
+            violationType: type,
+            timestamp: new Date(),
+            confidence: confidence || null
+        });
         await session.save();
 
         res.json({ violations: session.proctoringViolations });
