@@ -1,6 +1,7 @@
 import dns from 'dns';
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import axios from 'axios';
 
 // Force DNS resolution to prefer IPv4 first.
 // This prevents ENETUNREACH errors in environments (like many cloud/production servers)
@@ -19,9 +20,92 @@ const transporter = nodemailer.createTransport({
     }
 });
 
+/**
+ * Returns a from address formatted with the displayName.
+ * Uses process.env.EMAIL_FROM if set, otherwise defaults to the hardcoded email.
+ */
+const getFromAddress = (displayName) => {
+    const defaultEmail = '09shlok1999ae1@gmail.com';
+    const emailFrom = process.env.EMAIL_FROM || defaultEmail;
+
+    // If EMAIL_FROM already contains displayName/brackets, just return it
+    if (emailFrom.includes('<')) {
+        return emailFrom;
+    }
+    return `"${displayName}" <${emailFrom}>`;
+};
+
+/**
+ * Helper to dispatch emails via Resend HTTP API, SendGrid HTTP API, or fallback to Nodemailer SMTP.
+ */
+const sendMailHelper = async (options) => {
+    if (process.env.RESEND_API_KEY) {
+        try {
+            const response = await axios.post(
+                'https://api.resend.com/emails',
+                {
+                    from: options.from,
+                    to: Array.isArray(options.to) ? options.to : [options.to],
+                    subject: options.subject,
+                    html: options.html
+                },
+                {
+                    headers: {
+                        'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+                        'Content-Type': 'application/json'
+                    }
+                }
+            );
+            console.log(`Email successfully sent via Resend to ${options.to}`);
+            return response.data;
+        } catch (error) {
+            console.error("Error sending email via Resend API:", error.response?.data || error.message);
+            throw error;
+        }
+    }
+
+    if (process.env.SENDGRID_API_KEY) {
+        try {
+            let fromEmail = '09shlok1999ae1@gmail.com';
+            let fromName = 'SlashCareers AI';
+            const match = options.from.match(/"?([^"<]+)"?\s*<([^>]+)>/);
+            if (match) {
+                fromName = match[1].trim();
+                fromEmail = match[2].trim();
+            } else if (process.env.EMAIL_FROM) {
+                fromEmail = process.env.EMAIL_FROM;
+            }
+
+            const response = await axios.post(
+                'https://api.sendgrid.com/v3/mail/send',
+                {
+                    personalizations: [{ to: [{ email: options.to }] }],
+                    from: { email: fromEmail, name: fromName },
+                    subject: options.subject,
+                    content: [{ type: 'text/html', value: options.html }]
+                },
+                {
+                    headers: {
+                        'Authorization': `Bearer ${process.env.SENDGRID_API_KEY}`,
+                        'Content-Type': 'application/json'
+                    }
+                }
+            );
+            console.log(`Email successfully sent via SendGrid to ${options.to}`);
+            return response.data;
+        } catch (error) {
+            console.error("Error sending email via SendGrid API:", error.response?.data || error.message);
+            throw error;
+        }
+    }
+
+    // Default: Fallback to standard SMTP
+    return await transporter.sendMail(options);
+};
+
 export const sendWelcomeEmail = async (email, name) => {
     const mailOptions = {
-        from: '"SlashCareers AI" <09shlok1999ae1@gmail.com>',
+        from: getFromAddress('SlashCareers AI'),
         to: email,
         subject: 'Welcome to SlashCareers AI - Your Career Copilot!',
         html: `
@@ -42,7 +126,7 @@ export const sendWelcomeEmail = async (email, name) => {
     };
 
     try {
-        await transporter.sendMail(mailOptions);
+        await sendMailHelper(mailOptions);
         console.log(`Welcome email sent to ${email}`);
     } catch (error) {
         console.error("Error sending welcome email:", error);
@@ -51,7 +135,7 @@ export const sendWelcomeEmail = async (email, name) => {
 
 export const sendAnalysisReadyEmail = async (email, name, role, score) => {
     const mailOptions = {
-        from: '"SlashCareers AI" <09shlok1999ae1@gmail.com>',
+        from: getFromAddress('SlashCareers AI'),
         to: email,
         subject: `Your Resume Analysis for ${role} is Ready!`,
         html: `
@@ -72,7 +156,7 @@ export const sendAnalysisReadyEmail = async (email, name, role, score) => {
     };
 
     try {
-        await transporter.sendMail(mailOptions);
+        await sendMailHelper(mailOptions);
         console.log(`Analysis ready email sent to ${email}`);
     } catch (error) {
         console.error("Error sending analysis email:", error);
@@ -81,7 +165,7 @@ export const sendAnalysisReadyEmail = async (email, name, role, score) => {
 
 export const sendPasswordResetEmail = async (email, resetUrl) => {
     const mailOptions = {
-        from: '"SlashCareers AI" <09shlok1999ae1@gmail.com>',
+        from: getFromAddress('SlashCareers AI'),
         to: email,
         subject: 'Password Reset Request - SlashCareers AI',
         html: `
@@ -98,7 +182,7 @@ export const sendPasswordResetEmail = async (email, resetUrl) => {
     };
 
     try {
-        await transporter.sendMail(mailOptions);
+        await sendMailHelper(mailOptions);
         console.log(`Password reset email sent to ${email}`);
     } catch (error) {
         console.error("Error sending password reset email:", error);
@@ -107,7 +191,7 @@ export const sendPasswordResetEmail = async (email, resetUrl) => {
 
 export const sendCompanyApprovalEmail = async (email, companyName, username, password) => {
     const mailOptions = {
-        from: '"SlashCareers for Enterprise" <09shlok1999ae1@gmail.com>',
+        from: getFromAddress('SlashCareers for Enterprise'),
         to: email,
         subject: `Your SlashCareers Enterprise Account has been Approved!`,
         html: `
@@ -131,7 +215,7 @@ export const sendCompanyApprovalEmail = async (email, companyName, username, pas
     };
 
     try {
-        await transporter.sendMail(mailOptions);
+        await sendMailHelper(mailOptions);
         console.log(`Company approval credentials email sent to ${email}`);
     } catch (error) {
         console.error("Error sending company approval credentials email:", error);
@@ -140,7 +224,7 @@ export const sendCompanyApprovalEmail = async (email, companyName, username, pas
 
 export const sendScreeningNextRoundEmail = async (email, candidateName, jobTitle, companyName, interviewUrl) => {
     const mailOptions = {
-        from: '"SlashCareers for Enterprise" <09shlok1999ae1@gmail.com>',
+        from: getFromAddress('SlashCareers for Enterprise'),
         to: email,
         subject: `Your application has been selected for the next round!`,
         html: `
@@ -162,7 +246,7 @@ export const sendScreeningNextRoundEmail = async (email, candidateName, jobTitle
                     </p>
                     <div style="text-align: center;">
                         <a href="${interviewUrl}" style="display: inline-block; background: #bf4624; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(191,70,36,0.25);">
-                            Start AI Voice Interview Now
+                             Start AI Voice Interview Now
                         </a>
                     </div>
                 </div>
@@ -177,7 +261,7 @@ export const sendScreeningNextRoundEmail = async (email, candidateName, jobTitle
     };
 
     try {
-        await transporter.sendMail(mailOptions);
+        await sendMailHelper(mailOptions);
         console.log(`Screening next round email sent to ${email}`);
     } catch (error) {
         console.error("Error sending screening next round email:", error);
@@ -186,7 +270,7 @@ export const sendScreeningNextRoundEmail = async (email, candidateName, jobTitle
 
 export const sendFinalRoundEmail = async (email, candidateName, jobTitle, companyName) => {
     const mailOptions = {
-        from: '"SlashCareers for Enterprise" <09shlok1999ae1@gmail.com>',
+        from: getFromAddress('SlashCareers for Enterprise'),
         to: email,
         subject: `🎉 Congratulations! You have been selected for the Final Interview Round at ${companyName}!`,
         html: `
@@ -225,7 +309,7 @@ export const sendFinalRoundEmail = async (email, candidateName, jobTitle, compan
     };
 
     try {
-        await transporter.sendMail(mailOptions);
+        await sendMailHelper(mailOptions);
         console.log(`Final round selection email sent to ${email}`);
     } catch (error) {
         console.error("Error sending final round selection email:", error);
