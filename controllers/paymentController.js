@@ -12,8 +12,8 @@ const razorpay = new Razorpay({
 export const createOrder = async (req, res) => {
     try {
         const { amount } = req.body; // Amount in INR
-        const validAmounts = [99, 149, 299];
-        const finalAmount = validAmounts.includes(Number(amount)) ? Number(amount) : 99;
+        const validAmounts = [49, 99, 149, 299];
+        const finalAmount = validAmounts.includes(Number(amount)) ? Number(amount) : 49;
 
         const options = {
             amount: finalAmount * 100, // in paise
