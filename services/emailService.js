@@ -39,13 +39,16 @@ const getFromAddress = (displayName) => {
  * Helper to dispatch emails via Resend HTTP API, SendGrid HTTP API, or fallback to Nodemailer SMTP.
  */
 const sendMailHelper = async (options) => {
+    const replyToAddress = options.replyTo || '09shlok1999ae1@gmail.com';
+
     if (process.env.RESEND_API_KEY) {
         try {
             const payload = {
                 from: options.from,
                 to: Array.isArray(options.to) ? options.to : [options.to],
                 subject: options.subject,
-                html: options.html
+                html: options.html,
+                reply_to: replyToAddress
             };
             if (options.cc) {
                 payload.cc = Array.isArray(options.cc) ? options.cc : [options.cc];
@@ -86,14 +89,19 @@ const sendMailHelper = async (options) => {
                 personalization.cc = ccArray.map(emailStr => ({ email: emailStr.trim() }));
             }
 
+            const payload = {
+                personalizations: [personalization],
+                from: { email: fromEmail, name: fromName },
+                subject: options.subject,
+                content: [{ type: 'text/html', value: options.html }]
+            };
+            if (replyToAddress) {
+                payload.reply_to = { email: replyToAddress };
+            }
+
             const response = await axios.post(
                 'https://api.sendgrid.com/v3/mail/send',
-                {
-                    personalizations: [personalization],
-                    from: { email: fromEmail, name: fromName },
-                    subject: options.subject,
-                    content: [{ type: 'text/html', value: options.html }]
-                },
+                payload,
                 {
                     headers: {
                         'Authorization': `Bearer ${process.env.SENDGRID_API_KEY}`,
@@ -110,7 +118,8 @@ const sendMailHelper = async (options) => {
     }
 
     // Default: Fallback to standard SMTP
-    return await transporter.sendMail(options);
+    const smtpOptions = { ...options, replyTo: replyToAddress };
+    return await transporter.sendMail(smtpOptions);
 };
 
 export const sendWelcomeEmail = async (email, name) => {
