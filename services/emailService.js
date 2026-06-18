@@ -41,14 +41,18 @@ const getFromAddress = (displayName) => {
 const sendMailHelper = async (options) => {
     if (process.env.RESEND_API_KEY) {
         try {
+            const payload = {
+                from: options.from,
+                to: Array.isArray(options.to) ? options.to : [options.to],
+                subject: options.subject,
+                html: options.html
+            };
+            if (options.cc) {
+                payload.cc = Array.isArray(options.cc) ? options.cc : [options.cc];
+            }
             const response = await axios.post(
                 'https://api.resend.com/emails',
-                {
-                    from: options.from,
-                    to: Array.isArray(options.to) ? options.to : [options.to],
-                    subject: options.subject,
-                    html: options.html
-                },
+                payload,
                 {
                     headers: {
                         'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
@@ -76,10 +80,16 @@ const sendMailHelper = async (options) => {
                 fromEmail = process.env.EMAIL_FROM;
             }
 
+            const personalization = { to: [{ email: options.to }] };
+            if (options.cc) {
+                const ccArray = Array.isArray(options.cc) ? options.cc : [options.cc];
+                personalization.cc = ccArray.map(emailStr => ({ email: emailStr.trim() }));
+            }
+
             const response = await axios.post(
                 'https://api.sendgrid.com/v3/mail/send',
                 {
-                    personalizations: [{ to: [{ email: options.to }] }],
+                    personalizations: [personalization],
                     from: { email: fromEmail, name: fromName },
                     subject: options.subject,
                     content: [{ type: 'text/html', value: options.html }]
@@ -313,6 +323,156 @@ export const sendFinalRoundEmail = async (email, candidateName, jobTitle, compan
         console.log(`Final round selection email sent to ${email}`);
     } catch (error) {
         console.error("Error sending final round selection email:", error);
+    }
+};
+
+export const sendAiInterviewsLaunchEmail = async (email, name, profileData = {}) => {
+    const hasProfile = profileData && profileData.targetRole;
+
+    let profileBlock = '';
+    if (hasProfile) {
+        const atsBlock = profileData.atsScore ? `
+            <tr>
+                <td style="padding: 6px 0; color: #6b6a67;"><strong>Resume Match Score:</strong></td>
+                <td style="padding: 6px 0; color: #1e1e10;">
+                    <span style="background: ${profileData.atsScore >= 75 ? '#dcfce7; color: #166534' : profileData.atsScore >= 50 ? '#fef3c7; color: #b45309' : '#fee2e2; color: #991b1b'}; padding: 2px 8px; border-radius: 9999px; font-weight: 600;">
+                        ${profileData.atsScore}/100
+                    </span>
+                </td>
+            </tr>
+        ` : '';
+
+        const gapsBlock = profileData.priorityGaps && profileData.priorityGaps.length > 0 ? `
+            <tr>
+                <td style="padding: 6px 0; color: #6b6a67; vertical-align: top;"><strong>Focus Areas to Practice:</strong></td>
+                <td style="padding: 6px 0; color: #1e1e10;">
+                    ${profileData.priorityGaps.map(gap => `<code style="background: #eee; padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-right: 4px; display: inline-block; margin-bottom: 4px;">${gap}</code>`).join('')}
+                </td>
+            </tr>
+        ` : '';
+
+        profileBlock = `
+            <div style="background: #fdfaf4; padding: 24px; border: 1px solid #e0d9cf; border-radius: 12px; margin: 24px 0;">
+                <h3 style="margin-top: 0; color: #bf4624; font-size: 16px; font-weight: 700;">🎯 Personalized Preparation Roadmap</h3>
+                <p style="margin: 8px 0; font-size: 14px;">We've analyzed your profile to customize your practice:</p>
+                <table style="width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px;">
+                    <tr>
+                        <td style="padding: 6px 0; color: #6b6a67; width: 40%;"><strong>Target Role:</strong></td>
+                        <td style="padding: 6px 0; color: #1e1e10;"><strong>${profileData.targetRole}</strong></td>
+                    </tr>
+                    ${atsBlock}
+                    ${gapsBlock}
+                </table>
+                <p style="margin: 16px 0 0 0; font-size: 14px; color: #4a4947; line-height: 1.5;">
+                    Our AI will ask you target questions on these subjects and help you stand out to recruiters!
+                </p>
+            </div>
+        `;
+    } else {
+        profileBlock = `
+            <div style="background: #fdfaf4; padding: 24px; border: 1px solid #e0d9cf; border-radius: 12px; margin: 24px 0; text-align: center;">
+                <h3 style="margin-top: 0; color: #bf4624; font-size: 16px; font-weight: 700;">🚀 Unlock Custom Mock Interviews</h3>
+                <p style="margin: 8px 0; font-size: 14px; color: #6b6a67; line-height: 1.5;">
+                    Simply upload your latest resume on the dashboard. Our AI parser will instantly read your skillset and calibrate realistic mock interviews specifically targeting your dream job!
+                </p>
+            </div>
+        `;
+    }
+
+    const mailOptions = {
+        from: getFromAddress('SlashCareers AI'),
+        to: email,
+        cc: '09shlok1999ae1@gmail.com',
+        subject: hasProfile
+            ? `Practice Mock Interviews for ${profileData.targetRole} with AI!`
+            : `Introducing Live AI Mock Interviews on SlashCareers!`,
+        html: `
+            <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1e1e10; line-height: 1.6; max-width: 600px; margin: 0 auto; border: 1px solid #e0d9cf; border-radius: 16px; padding: 32px; background: #fffcf8; box-shadow: 0 8px 30px rgba(0,0,0,0.02);">
+                <div style="text-align: center; margin-bottom: 28px;">
+                    <span style="font-size: 40px;">🎙️</span>
+                    <h2 style="color: #bf4624; margin: 8px 0 0 0; font-size: 24px; font-weight: 800;">Live AI Mock Interviews</h2>
+                    <p style="color: #6b6a67; font-size: 14px; margin: 4px 0 0 0;">Practice. Analyze. Excel.</p>
+                </div>
+                
+                <p style="font-size: 15px; color: #1e1e10;">Hi ${name},</p>
+                
+                <p style="font-size: 15px; color: #4a4947; line-height: 1.6;">
+                    We are thrilled to introduce our brand new <strong>Live AI Mock Interview Room</strong> on SlashCareers! 🚀
+                </p>
+                
+                <p style="font-size: 15px; color: #4a4947; line-height: 1.6;">
+                    You can now practice realistic, voice-based interviews in real time with our AI Assessor. Get instant audio-proctoring alerts, and receive a comprehensive, structured performance report complete with score, executive summary, key strengths, weaknesses, and a detailed question-by-question breakdown.
+                </p>
+
+                ${profileBlock}
+
+                <h3 style="color: #1e1e10; font-size: 16px; margin-top: 24px; font-weight: 700;">Practice Modes Available:</h3>
+                <ul style="margin: 12px 0; padding-left: 20px; color: #4a4947; font-size: 14px; line-height: 1.8;">
+                    <li><strong>Personal & Behavioral:</strong> Star-method behavioral questions covering your projects, conflicts, and accomplishments.</li>
+                    <li><strong>Skill-Focused:</strong> Deep dives into core technologies and tools listed in your profile.</li>
+                    <li><strong>Role Alignment:</strong> Scenario and system-design level queries calibrated for your target seniority.</li>
+                </ul>
+
+                <div style="text-align: center; margin: 32px 0 24px 0;">
+                    <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard" style="display: inline-block; background: #bf4624; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(191,70,36,0.25);">
+                         Practice Mock Interview Now
+                    </a>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid #e0d9cf; margin: 28px 0;" />
+                <p style="margin: 0; color: #6b6a67; font-size: 14px;">Best regards,<br><strong style="color: #bf4624;">The SlashCareers Team</strong></p>
+            </div>
+        `
+    };
+
+    try {
+        await sendMailHelper(mailOptions);
+        console.log(`AI Interviews Launch email sent to ${email} (CC'd 09shlok1999ae1@gmail.com)`);
+    } catch (error) {
+        console.error(`Error sending launch email to ${email}:`, error);
+        throw error;
+    }
+};
+
+export const sendCustomDraftEmail = async (email, name, subject, bodyHtml, profileData = {}) => {
+    const targetRole = profileData.targetRole || 'Dream Role';
+    const atsScore = profileData.atsScore !== undefined ? `${profileData.atsScore}/100` : 'N/A';
+    const priorityGaps = (profileData.priorityGaps && profileData.priorityGaps.length > 0)
+        ? profileData.priorityGaps.join(', ')
+        : 'None';
+
+    const parsedSubject = subject
+        .replace(/\{\{name\}\}/g, name)
+        .replace(/\{\{targetRole\}\}/g, targetRole)
+        .replace(/\{\{atsScore\}\}/g, atsScore)
+        .replace(/\{\{priorityGaps\}\}/g, priorityGaps);
+
+    const parsedBody = bodyHtml
+        .replace(/\{\{name\}\}/g, name)
+        .replace(/\{\{targetRole\}\}/g, targetRole)
+        .replace(/\{\{atsScore\}\}/g, atsScore)
+        .replace(/\{\{priorityGaps\}\}/g, priorityGaps);
+
+    const mailOptions = {
+        from: getFromAddress('SlashCareers AI'),
+        to: email,
+        cc: '09shlok1999ae1@gmail.com',
+        subject: parsedSubject,
+        html: `
+            <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1e1e10; line-height: 1.6; max-width: 600px; margin: 0 auto; border: 1px solid #e0d9cf; border-radius: 16px; padding: 32px; background: #fffcf8; box-shadow: 0 8px 30px rgba(0,0,0,0.02);">
+                ${parsedBody}
+                <hr style="border: 0; border-top: 1px solid #e0d9cf; margin: 28px 0;" />
+                <p style="margin: 0; color: #6b6a67; font-size: 14px;">Best regards,<br><strong style="color: #bf4624;">The SlashCareers Team</strong></p>
+            </div>
+        `
+    };
+
+    try {
+        await sendMailHelper(mailOptions);
+        console.log(`Custom draft email sent to ${email} (CC'd 09shlok1999ae1@gmail.com)`);
+    } catch (error) {
+        console.error(`Error sending custom draft email to ${email}:`, error);
+        throw error;
     }
 };
 
