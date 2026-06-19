@@ -15,7 +15,13 @@ export const downloadRecreatedResume = async (req, res) => {
         }
 
         if (!req.user.isPro) {
-            return res.status(403).json({ message: 'Recreated resume download is only available for Pro members.' });
+            const existingCount = await Resume.countDocuments({
+                user: req.user._id,
+                createdAt: { $lt: resume.createdAt }
+            });
+            if (existingCount > 0) {
+                return res.status(403).json({ message: 'Recreated resume download is only available for Pro members.' });
+            }
         }
 
         const data = resume.marketAnalysis?.recreatedResume;
@@ -201,7 +207,9 @@ export const uploadAndAnalyze = async (req, res) => {
         };
 
         // 3. Call Gemini for basic extraction
-        const analysis = await analyzeResume(rawText, targetRole, req.user.isPro, req.user._id);
+        const isFirst = existingCount === 0;
+        const isDetailedAnalysisFree = req.user.isPro || isFirst;
+        const analysis = await analyzeResume(rawText, targetRole, isDetailedAnalysisFree, req.user._id);
 
         // 4. Save to MongoDB initially
         let resume = await Resume.create({
@@ -230,7 +238,10 @@ export const uploadAndAnalyze = async (req, res) => {
             console.error("Market Fit Analysis Error during upload:", marketError);
         }
 
-        res.status(201).json(resume);
+        const resumeObj = resume.toObject();
+        resumeObj.isDetailedAnalysisFree = isDetailedAnalysisFree;
+
+        res.status(201).json(resumeObj);
     } catch (error) {
         console.error("Resume Upload Error:", error);
         res.status(500).json({ message: error.message });
@@ -240,7 +251,13 @@ export const uploadAndAnalyze = async (req, res) => {
 export const getUserResumes = async (req, res) => {
     try {
         const resumes = await Resume.find({ user: req.user._id }).sort({ createdAt: -1 });
-        res.json(resumes);
+        const processedResumes = resumes.map((resume, index) => {
+            const isOldest = index === resumes.length - 1;
+            const resumeObj = resume.toObject();
+            resumeObj.isDetailedAnalysisFree = req.user.isPro || isOldest;
+            return resumeObj;
+        });
+        res.json(processedResumes);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

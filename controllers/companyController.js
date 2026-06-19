@@ -199,7 +199,7 @@ export const publicScreeningApply = async (req, res) => {
         // --- Send Shortlisting Email (only if score > 70) ---
         if (isShortlisted && record) {
             try {
-                const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+                const frontendUrl = process.env.FRONTEND_URL || 'https://playtree.in';
                 const interviewUrl = `${frontendUrl}/careers/${screeningUrlId}?recordId=${record._id}`;
                 await sendScreeningNextRoundEmail(
                     candidateEmail,

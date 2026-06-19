@@ -43,8 +43,16 @@ const sendMailHelper = async (options) => {
 
     if (process.env.RESEND_API_KEY) {
         try {
+            let fromAddress = options.from;
+            // Resend only allows sending from verified domains or onboarding@resend.dev (for testing/unverified setups)
+            if (fromAddress.includes('@gmail.com')) {
+                const match = fromAddress.match(/"?([^"<]+)"?\s*<([^>]+)>/);
+                const displayName = match ? match[1].trim() : 'SlashCareers AI';
+                fromAddress = `"${displayName}" <onboarding@resend.dev>`;
+            }
+
             const payload = {
-                from: options.from,
+                from: fromAddress,
                 to: Array.isArray(options.to) ? options.to : [options.to],
                 subject: options.subject,
                 html: options.html,
@@ -67,7 +75,7 @@ const sendMailHelper = async (options) => {
             return response.data;
         } catch (error) {
             console.error("Error sending email via Resend API:", error.response?.data || error.message);
-            throw error;
+            console.log("Attempting SMTP fallback...");
         }
     }
 
@@ -113,7 +121,7 @@ const sendMailHelper = async (options) => {
             return response.data;
         } catch (error) {
             console.error("Error sending email via SendGrid API:", error.response?.data || error.message);
-            throw error;
+            console.log("Attempting SMTP fallback...");
         }
     }
 
@@ -167,7 +175,7 @@ export const sendAnalysisReadyEmail = async (email, name, role, score) => {
                 </div>
                 <p>Your detailed executive summary and skill gap analysis are waiting for you in the dashboard.</p>
                 <p><strong>Next Steps:</strong> Head over to the Roadmap tab to select your priority skills for this weekend's assessment.</p>
-                <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px;">Review Analysis Now</a>
+                <a href="${process.env.FRONTEND_URL || 'https://playtree.in'}/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px;">Review Analysis Now</a>
                 <br><br>
                 <p>Best Regards,<br>The SlashCareers Team</p>
             </div>
@@ -226,7 +234,7 @@ export const sendCompanyApprovalEmail = async (email, companyName, username, pas
                 </div>
                 
                 <p>To access your dashboard, click the button below to log in:</p>
-                <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/business/login" style="display: inline-block; background: #bf4624; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px; text-align: center;">Access Employer Dashboard</a>
+                <a href="${process.env.FRONTEND_URL || 'https://playtree.in'}/business/login" style="display: inline-block; background: #bf4624; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px; text-align: center;">Access Employer Dashboard</a>
                 <br><br>
                 <p>Best Regards,<br>The SlashCareers Enterprise Team</p>
             </div>
@@ -423,7 +431,7 @@ export const sendAiInterviewsLaunchEmail = async (email, name, profileData = {})
                 </ul>
 
                 <div style="text-align: center; margin: 32px 0 24px 0;">
-                    <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard" style="display: inline-block; background: #bf4624; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(191,70,36,0.25);">
+                    <a href="${process.env.FRONTEND_URL || 'https://playtree.in'}/dashboard" style="display: inline-block; background: #bf4624; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(191,70,36,0.25);">
                          Practice Mock Interview Now
                     </a>
                 </div>
@@ -481,6 +489,56 @@ export const sendCustomDraftEmail = async (email, name, subject, bodyHtml, profi
         console.log(`Custom draft email sent to ${email} (CC'd 09shlok1999ae1@gmail.com)`);
     } catch (error) {
         console.error(`Error sending custom draft email to ${email}:`, error);
+        throw error;
+    }
+};
+
+export const sendFirstResumeFreeEmail = async (email, name) => {
+    const mailOptions = {
+        from: getFromAddress('SlashCareers AI'),
+        to: email,
+        subject: '🚀 Big News: Your First Resume Analysis is Now 100% Free!',
+        html: `
+            <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 32px; border: 1px solid #e2e8f0; border-radius: 16px; background: #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.02);">
+                <div style="text-align: center; margin-bottom: 24px;">
+                    <span style="font-size: 48px;">🚀</span>
+                </div>
+                <h2 style="color: #ea580c; text-align: center; font-size: 24px; font-weight: 800; margin-bottom: 16px;">Your First Resume Analysis is Now 100% Free!</h2>
+                <p style="font-size: 16px; color: #334155; line-height: 1.6; margin-bottom: 20px;">
+                    Hi ${name},
+                </p>
+                <p style="font-size: 15px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
+                    Great news! We have unlocked our premium <strong>Detailed Market Analysis Report</strong> for your very first uploaded resume—completely free. 
+                </p>
+                <p style="font-size: 15px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
+                    You will now get instant access to:
+                </p>
+                <ul style="font-size: 14px; color: #334155; line-height: 1.8; margin-bottom: 24px; padding-left: 20px;">
+                    <li><strong>Detailed Executive Summary</strong>: AI-powered synthesis of your role fit.</li>
+                    <li><strong>Critical Missing Skills</strong>: Pinpoint exact keyword and technology gaps.</li>
+                    <li><strong>Actionable Recommendations</strong>: Step-by-step guidelines to improve your score.</li>
+                    <li><strong>Suggested High-Impact Projects</strong>: Tailored projects to build and boost your resume.</li>
+                    <li><strong>Recreated Resume Download</strong>: Get your rewritten, optimized resume in DOCX format.</li>
+                </ul>
+                <div style="text-align: center; margin: 32px 0;">
+                    <a href="${process.env.FRONTEND_URL || 'https://playtree.in'}/dashboard/resumes" style="display: inline-block; background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; padding: 14px 30px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 16px; box-shadow: 0 4px 15px rgba(234,88,12,0.3);">
+                        Analyze Your Resume Now
+                    </a>
+                </div>
+                <p style="font-size: 14px; color: #475569; line-height: 1.6; margin-bottom: 20px;">
+                    If you've already uploaded a resume, simply go to your dashboard and click <strong>View Your Report</strong> to see the fully unlocked details!
+                </p>
+                <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 32px 0;" />
+                <p style="margin: 0; color: #64748b; font-size: 14px; text-align: center;">Best regards,<br><strong>The SlashCareers Team</strong></p>
+            </div>
+        `
+    };
+
+    try {
+        await sendMailHelper(mailOptions);
+        console.log(`First resume free email sent to ${email}`);
+    } catch (error) {
+        console.error(`Error sending first resume free email to ${email}:`, error);
         throw error;
     }
 };
