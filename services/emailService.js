@@ -12,21 +12,23 @@ if (dns && dns.setDefaultResultOrder) {
 
 dotenv.config();
 
+// Optional: address that receives a copy (CC) of campaign emails and replies by default.
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
+
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: process.env.EMAIL_USER || '09shlok1999ae1@gmail.com',
+        user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS // User needs to provide App Password
     }
 });
 
 /**
  * Returns a from address formatted with the displayName.
- * Uses process.env.EMAIL_FROM if set, otherwise defaults to the hardcoded email.
+ * Uses process.env.EMAIL_FROM if set, otherwise EMAIL_USER.
  */
 const getFromAddress = (displayName) => {
-    const defaultEmail = '09shlok1999ae1@gmail.com';
-    const emailFrom = process.env.EMAIL_FROM || defaultEmail;
+    const emailFrom = process.env.EMAIL_FROM || process.env.EMAIL_USER;
 
     // If EMAIL_FROM already contains displayName/brackets, just return it
     if (emailFrom.includes('<')) {
@@ -39,7 +41,7 @@ const getFromAddress = (displayName) => {
  * Helper to dispatch emails via Resend HTTP API, SendGrid HTTP API, or fallback to Nodemailer SMTP.
  */
 const sendMailHelper = async (options) => {
-    const replyToAddress = options.replyTo || '09shlok1999ae1@gmail.com';
+    const replyToAddress = options.replyTo || process.env.EMAIL_REPLY_TO || ADMIN_EMAIL;
 
     if (process.env.RESEND_API_KEY) {
         try {
@@ -81,7 +83,7 @@ const sendMailHelper = async (options) => {
 
     if (process.env.SENDGRID_API_KEY) {
         try {
-            let fromEmail = '09shlok1999ae1@gmail.com';
+            let fromEmail = process.env.EMAIL_FROM || process.env.EMAIL_USER;
             let fromName = 'SlashCareers AI';
             const match = options.from.match(/"?([^"<]+)"?\s*<([^>]+)>/);
             if (match) {
@@ -175,7 +177,7 @@ export const sendAnalysisReadyEmail = async (email, name, role, score) => {
                 </div>
                 <p>Your detailed executive summary and skill gap analysis are waiting for you in the dashboard.</p>
                 <p><strong>Next Steps:</strong> Head over to the Roadmap tab to select your priority skills for this weekend's assessment.</p>
-                <a href="${process.env.FRONTEND_URL || 'https://playtree.in'}/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px;">Review Analysis Now</a>
+                <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard" style="display: inline-block; background: #ea580c; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px;">Review Analysis Now</a>
                 <br><br>
                 <p>Best Regards,<br>The SlashCareers Team</p>
             </div>
@@ -234,7 +236,7 @@ export const sendCompanyApprovalEmail = async (email, companyName, username, pas
                 </div>
                 
                 <p>To access your dashboard, click the button below to log in:</p>
-                <a href="${process.env.FRONTEND_URL || 'https://playtree.in'}/business/login" style="display: inline-block; background: #bf4624; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px; text-align: center;">Access Employer Dashboard</a>
+                <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/business/login" style="display: inline-block; background: #bf4624; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 20px; text-align: center;">Access Employer Dashboard</a>
                 <br><br>
                 <p>Best Regards,<br>The SlashCareers Enterprise Team</p>
             </div>
@@ -399,7 +401,7 @@ export const sendAiInterviewsLaunchEmail = async (email, name, profileData = {})
     const mailOptions = {
         from: getFromAddress('SlashCareers AI'),
         to: email,
-        cc: '09shlok1999ae1@gmail.com',
+        ...(ADMIN_EMAIL && { cc: ADMIN_EMAIL }),
         subject: hasProfile
             ? `Practice Mock Interviews for ${profileData.targetRole} with AI!`
             : `Introducing Live AI Mock Interviews on SlashCareers!`,
@@ -431,7 +433,7 @@ export const sendAiInterviewsLaunchEmail = async (email, name, profileData = {})
                 </ul>
 
                 <div style="text-align: center; margin: 32px 0 24px 0;">
-                    <a href="${process.env.FRONTEND_URL || 'https://playtree.in'}/dashboard" style="display: inline-block; background: #bf4624; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(191,70,36,0.25);">
+                    <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard" style="display: inline-block; background: #bf4624; color: #fff; padding: 14px 28px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(191,70,36,0.25);">
                          Practice Mock Interview Now
                     </a>
                 </div>
@@ -444,7 +446,7 @@ export const sendAiInterviewsLaunchEmail = async (email, name, profileData = {})
 
     try {
         await sendMailHelper(mailOptions);
-        console.log(`AI Interviews Launch email sent to ${email} (CC'd 09shlok1999ae1@gmail.com)`);
+        console.log(`AI Interviews Launch email sent to ${email} ${ADMIN_EMAIL ? `(CC'd ${ADMIN_EMAIL})` : ''}`);
     } catch (error) {
         console.error(`Error sending launch email to ${email}:`, error);
         throw error;
@@ -473,7 +475,7 @@ export const sendCustomDraftEmail = async (email, name, subject, bodyHtml, profi
     const mailOptions = {
         from: getFromAddress('SlashCareers AI'),
         to: email,
-        cc: '09shlok1999ae1@gmail.com',
+        ...(ADMIN_EMAIL && { cc: ADMIN_EMAIL }),
         subject: parsedSubject,
         html: `
             <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1e1e10; line-height: 1.6; max-width: 600px; margin: 0 auto; border: 1px solid #e0d9cf; border-radius: 16px; padding: 32px; background: #fffcf8; box-shadow: 0 8px 30px rgba(0,0,0,0.02);">
@@ -486,7 +488,7 @@ export const sendCustomDraftEmail = async (email, name, subject, bodyHtml, profi
 
     try {
         await sendMailHelper(mailOptions);
-        console.log(`Custom draft email sent to ${email} (CC'd 09shlok1999ae1@gmail.com)`);
+        console.log(`Custom draft email sent to ${email} ${ADMIN_EMAIL ? `(CC'd ${ADMIN_EMAIL})` : ''}`);
     } catch (error) {
         console.error(`Error sending custom draft email to ${email}:`, error);
         throw error;
@@ -521,7 +523,7 @@ export const sendFirstResumeFreeEmail = async (email, name) => {
                     <li><strong>Recreated Resume Download</strong>: Get your rewritten, optimized resume in DOCX format.</li>
                 </ul>
                 <div style="text-align: center; margin: 32px 0;">
-                    <a href="${process.env.FRONTEND_URL || 'https://playtree.in'}/dashboard/resumes" style="display: inline-block; background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; padding: 14px 30px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 16px; box-shadow: 0 4px 15px rgba(234,88,12,0.3);">
+                    <a href="${process.env.FRONTEND_URL || 'http://localhost:5173'}/dashboard/resumes" style="display: inline-block; background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; padding: 14px 30px; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 16px; box-shadow: 0 4px 15px rgba(234,88,12,0.3);">
                         Analyze Your Resume Now
                     </a>
                 </div>

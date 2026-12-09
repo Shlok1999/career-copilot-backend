@@ -16,7 +16,7 @@ import crypto from 'crypto';
 
 // Generate JWT token
 const generateToken = (id) => {
-    return jwt.sign({ id }, process.env.JWT_SECRET || 'fallback_secret', {
+    return jwt.sign({ id }, process.env.JWT_SECRET, {
         expiresIn: '30d'
     });
 };
@@ -199,7 +199,7 @@ export const publicScreeningApply = async (req, res) => {
         // --- Send Shortlisting Email (only if score > 70) ---
         if (isShortlisted && record) {
             try {
-                const frontendUrl = process.env.FRONTEND_URL || 'https://playtree.in';
+                const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
                 const interviewUrl = `${frontendUrl}/careers/${screeningUrlId}?recordId=${record._id}`;
                 await sendScreeningNextRoundEmail(
                     candidateEmail,

@@ -35,7 +35,14 @@ startKeepAliveCron();
 const app = express();
 
 // Middleware
-app.use(cors({ origin: ["http://localhost:5173", "http://localhost:5174", "https://playtree.in", "https://www.playtree.in"] }));
+// Allowed origins: local dev, FRONTEND_URL, plus any comma-separated CORS_ORIGINS.
+const allowedOrigins = [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    process.env.FRONTEND_URL,
+    ...(process.env.CORS_ORIGINS || "").split(","),
+].map((o) => o?.trim()).filter(Boolean);
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 // Rate Limiting for Resume Uploads

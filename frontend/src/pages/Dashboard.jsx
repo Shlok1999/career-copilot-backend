@@ -64,7 +64,7 @@ export function Dashboard() {
       if (!orderRes.ok) throw new Error(order.message);
 
       const options = {
-        key: import.meta.env.VITE_RZP_KEY_ID || 'rzp_live_Sm3WrloDwRzmM8',
+        key: import.meta.env.VITE_RZP_KEY_ID,
         amount: order.amount,
         currency: order.currency,
         name: "SlashCareers",
