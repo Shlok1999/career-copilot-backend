@@ -12,7 +12,9 @@ export const startKeepAliveCron = () => {
     cron.schedule('*/10 * * * *', async () => {
         console.log(`[Keep-Alive] Pinged at: ${new Date().toISOString()}`);
         try {
-            const API_URL = 'https://career-copilot-backend-t2bp.onrender.com';
+            // RENDER_EXTERNAL_URL is set automatically by Render; KEEP_ALIVE_URL overrides it.
+            const API_URL = process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL;
+            if (!API_URL) return;
             // 5s timeout prevents a slow Render cold-start from blocking the event loop
             await axios.get(`${API_URL}/api/health`, { timeout: 5000 });
         } catch (err) {

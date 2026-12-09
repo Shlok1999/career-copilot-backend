@@ -10,6 +10,10 @@ export const adminLogin = async (req, res) => {
     const adminUser = process.env.ADMIN_USERNAME;
     const adminPass = process.env.ADMIN_PASSWORD;
 
+    if (!adminUser || !adminPass) {
+        return res.status(503).json({ message: 'Admin login is not configured' });
+    }
+
     if (username === adminUser && password === adminPass) {
         const token = jwt.sign({ isAdmin: true }, process.env.JWT_SECRET, { expiresIn: '1d' });
         res.json({ token });
